@@ -36,10 +36,10 @@ from urllib.parse import urlparse
 if __name__ == '__main__':
     sys.modules.setdefault('l10n_lint', sys.modules[__name__])
 
-__version__ = "1.23.35"
+__version__ = "1.23.37"
 # ARB is Dart's Application Resource Bundle format.  It is JSON with
 # ``@key`` metadata members, which JSONParser already understands.
-L10N_EXTENSIONS = frozenset({'.po', '.ts', '.xlf', '.xliff', '.json', '.arb', '.toml', '.ftl', '.rc', '.properties', '.xml', '.strings', '.resx'})
+L10N_EXTENSIONS = frozenset({'.po', '.ts', '.xlf', '.xliff', '.json', '.arb', '.toml', '.ftl', '.rc', '.properties', '.xml', '.strings', '.resx', '.tbx'})
 # Project manifests are TOML, but they are configuration rather than locale
 # catalogs.  Avoid treating them as translations during directory and GitHub
 # discovery; callers can still lint an explicit TOML file when appropriate.
@@ -191,6 +191,7 @@ RULES = {
     'source-equals-translation': RuleSpec('_check_source_equals_translation', 'warning', '', 'Source equals translation'),
     'context-prefix-leak': RuleSpec('_check_context_prefix_leak', 'warning', '', 'Context prefix leaked into translation'),
     'option-value-missing': RuleSpec('_check_option_values', 'warning', '', 'Option value missing'),
+    'metavariable-translation': RuleSpec('_check_metavariables', 'warning', 'sv', 'Translatable metavariable left in English'),
     'number-localization': RuleSpec('_check_number_localization', 'info', 'sv', 'Number localization'),
     'decimal-separator': RuleSpec('_check_decimal_separator', 'warning', 'sv', 'Decimal separator'),
     'space-before-punctuation': RuleSpec('_check_swedish_punctuation_spacing', 'warning', 'sv', 'Punctuation spacing'),
@@ -248,6 +249,7 @@ for _rule_id, _spec in RULES.items():
 RULE_ALIASES["placeholder"] = RULE_ALIASES["placeholders"]
 RULE_ALIASES["plural-placeholder-mismatch"] = {"placeholder-mismatch"}
 RULE_ALIASES["plural-forms"].add("same-plurals")
+RULE_ALIASES["metavariables"] = {"metavariable-translation"}
 
 
 def resolve_rules(names):
@@ -353,6 +355,72 @@ class POParser:
                 raise ValueError(f"Invalid PO escape: \\{code}")
             return escapes[code]
         return re.sub(r'\\(.)', decode, s)
+
+
+class TBXParser:
+    """Extract bilingual terminology pairs from TBX 2 and TBX Basic files.
+
+    TBX is XML-based and permits both ``tig/term`` and ``ntig/termGrp/term``
+    structures.  A terminology entry can have several terms per language; all
+    nonempty English/Swedish combinations are retained so normal source/target
+    checks can be applied.  Empty Swedish terms are preserved as an empty
+    target, which lets the regular missing-translation rule report them.
+    """
+
+    XML_LANG = '{http://www.w3.org/XML/1998/namespace}lang'
+
+    def __init__(self, content: str, filename: str = '<unknown>'):
+        self.content = content
+        self.filename = filename
+        self.language = 'sv'
+        self.entries = []
+        self._parse()
+
+    @staticmethod
+    def _local_name(tag: str) -> str:
+        return tag.rsplit('}', 1)[-1]
+
+    def _parse(self):
+        import xml.etree.ElementTree as ET
+        try:
+            root = ET.fromstring(self.content)
+        except ET.ParseError as exc:
+            raise ValueError(f'TBX XML syntax error: {exc}') from exc
+        if self._local_name(root.tag) not in {'martif', 'tbx'}:
+            raise ValueError('Expected TBX martif or tbx root element')
+
+        for line, term_entry in enumerate(
+                (node for node in root.iter() if self._local_name(node.tag) == 'termEntry'), 1):
+            terms = {'en': [], 'sv': []}
+            for lang_set in term_entry:
+                if self._local_name(lang_set.tag) not in {'langSet', 'langSec'}:
+                    continue
+                language = (lang_set.get(self.XML_LANG) or lang_set.get('lang') or '').lower()
+                language = language.split('-', 1)[0].split('_', 1)[0]
+                if language not in terms:
+                    continue
+                values = [
+                    ''.join(node.itertext()).strip()
+                    for node in lang_set.iter()
+                    if self._local_name(node.tag) == 'term'
+                ]
+                terms[language].extend(values or [''])
+            if not terms['en']:
+                continue
+            targets = terms['sv'] or ['']
+            context = term_entry.get('id', '')
+            for source in terms['en']:
+                for target in targets:
+                    self.entries.append({
+                        '_line': line,
+                        '_context': context,
+                        'source': source,
+                        'translation': target,
+                        '_translations': [target],
+                        '_type': '',
+                    })
+        if not self.entries:
+            raise ValueError('No English TBX terminology entries found')
 
 
 class RCParser:
@@ -1214,6 +1282,36 @@ class L10nLinter:
     
     # Option value pattern (--option=VALUE or --option VALUE)
     OPTION_VALUE_PATTERN = re.compile(r'(?<![\w-])--?[A-Za-z][\w-]*(?:=|\s+)([A-Z][A-Z0-9_]+)')
+    # Swedish equivalents for common CLI metavariables. Keep this deliberately
+    # limited to descriptive argument names; protocol names, format tokens,
+    # environment variables and established acronyms are not listed here.
+    SV_METAVARIABLES = {
+        'ACTION': 'ÅTGÄRD', 'ACTION_ID': 'ÅTGÄRDS-ID',
+        'ALIAS_ID': 'ALIAS-ID', 'ARGUMENTS': 'ARGUMENT',
+        'BUS_NAME': 'BUSSNAMN', 'CERT_FILE': 'CERTIFIKATFIL',
+        'CERT': 'CERTIFIKAT', 'CERTIFICATE': 'CERTIFIKAT', 'CHECKSUM': 'KONTROLLSUMMA',
+        'COMMAND': 'KOMMANDO',
+        'COMMAND_LINE': 'KOMMANDORAD', 'CONFIG': 'KONFIGURATION',
+        'CONFIGURATION': 'KONFIGURATION', 'DESTINATION': 'MÅL',
+        'DEVICE': 'ENHET', 'DEVICE_ID': 'ENHETS-ID', 'DIRECTORY': 'KATALOG',
+        'DIR': 'KATALOG', 'FILE': 'FIL', 'FILES': 'FILER',
+        'FILENAME': 'FILNAMN', 'GROUP': 'GRUPP', 'HOST': 'VÄRD',
+        'HOSTNAME': 'VÄRDNAMN', 'INPUT': 'INDATA',
+        'INPUT_FILE': 'INDATAFIL', 'INPUT_FILE1': 'INDATAFIL1',
+        'INPUT_FILE2': 'INDATAFIL2', 'KEY': 'NYCKEL',
+        'MSI_FILE': 'MSI-FIL',
+        'INPUT_FILES': 'INDATAFILER', 'KEY_FILE': 'NYCKELFIL', 'KIND': 'TYP',
+        'LANGUAGE': 'SPRÅK', 'LOCALE': 'SPRÅKVARIANT',
+        'METAINFO': 'METADATA',
+        'NAME': 'NAMN', 'OPTION': 'FLAGGA', 'OPTIONS': 'FLAGGOR',
+        'OUTPUT': 'UTDATA', 'OUTPUT_FILE': 'UTDATAFIL', 'PACKAGE': 'PAKET',
+        'PASSWORD': 'LÖSENORD', 'PATH': 'SÖKVÄG', 'PROCESS_ID': 'PROCESS-ID',
+        'PRIVKEY': 'PRIVATNYCKEL', 'PROFILE': 'PROFIL', 'REASON': 'ORSAK', 'SOURCE': 'KÄLLA',
+        'START_TIME': 'STARTTID', 'SUBJECT': 'SUBJEKT', 'TARGET': 'MÅL',
+        'TIMEOUT': 'TIDSGRÄNS', 'USER': 'ANVÄNDARE',
+        'USERNAME': 'ANVÄNDARNAMN', 'VALUE': 'VÄRDE',
+    }
+    METAVARIABLE_PATTERN = re.compile(r'(?<![A-Za-z0-9_-])([A-Z][A-Z0-9]*(?:[_-][A-Z0-9]+)*)(?![A-Za-z0-9_-])')
     
     # Number patterns for localization checks
     NUMBER_WITH_COMMAS = re.compile(r'\b\d{1,3}(,\d{3})+\b')  # e.g. 1,000 or 1,000,000
@@ -1288,6 +1386,8 @@ class L10nLinter:
                     self._lint_resx(filepath, content, result)
                 elif ext == '.toml':
                     self._lint_toml(filepath, content, result)
+                elif ext == '.tbx':
+                    self._lint_tbx(filepath, content, result)
                 else:
                     self._lint_json(filepath, content, result)
             except (ValueError, SyntaxError) as exc:
@@ -1651,6 +1751,9 @@ class L10nLinter:
     def _lint_toml(self, filepath: str, content: str, result: LintResult):
         self._lint_external_entries(filepath, TOMLParser(content, filepath), result)
 
+    def _lint_tbx(self, filepath: str, content: str, result: LintResult):
+        self._lint_external_entries(filepath, TBXParser(content, filepath), result)
+
     def _lint_rc(self, filepath: str, content: str, result: LintResult):
         self._lint_external_entries(filepath, RCParser(content, filepath), result)
 
@@ -1921,17 +2024,18 @@ class L10nLinter:
                 return True
             return {left, right} == {'…', '.'}
 
-        # Runtime placeholders can move naturally in Swedish word order.  Do
-        # not treat their braces, or whitespace exposed by removing one at an
-        # edge, as meaningful boundaries.  Preserve ordinary leading/trailing
+        # Runtime placeholders can move naturally in Swedish word order. Do
+        # not treat their braces or symbolic angle-bracket markers (such as
+        # <version> in TBX terms), or whitespace exposed by removing one at an
+        # edge, as meaningful boundaries. Preserve ordinary leading/trailing
         # whitespace so it remains reviewable.
         def boundary_text(text: str) -> str:
-            without_placeholders = re.sub(r'%\{[^}]+\}', '', text)
+            without_placeholders = re.sub(r'%\{[^}]+\}|<[A-Za-z_][\w.-]*>', '', text)
             if not without_placeholders.strip():
                 return text
-            if re.match(r'^\s*%\{[^}]+\}', text):
+            if re.match(r'^\s*(?:%\{[^}]+\}|<[A-Za-z_][\w.-]*>)', text):
                 without_placeholders = without_placeholders.lstrip()
-            if re.search(r'%\{[^}]+\}\s*$', text):
+            if re.search(r'(?:%\{[^}]+\}|<[A-Za-z_][\w.-]*>)\s*$', text):
                 without_placeholders = without_placeholders.rstrip()
             return without_placeholders
 
@@ -2507,6 +2611,66 @@ class L10nLinter:
                         message=_("Option value '{value}' from source not found in translation").format(value=value),
                         context=source[:50]
                     ))
+
+    def _check_metavariables(self, filepath: str, line: int, source: str, translation: str, result: LintResult):
+        """Flag known English CLI metavariables in Swedish translations.
+
+        A curated set of descriptive argument names is checked in ordinary CLI
+        syntax and in ``NAME := ...`` usage-grammar declarations. Literal
+        command-line options (for example ``--action-id``), format placeholders,
+        identifiers and standard acronyms are left untouched.
+        """
+        tokens = set()
+        usage_context = bool(re.search(r'(?im)^\s*(?:usage|användning)\s*:', source))
+        for source_line in source.splitlines() or [source]:
+            # Usage grammars often define a translatable metavariable on the
+            # left of ``:=`` (for example ``ARGUMENTS := [...]``). Check that
+            # label independently of its right-hand syntax, which can contain
+            # lowercase option names and therefore is not an all-caps line.
+            assignment = re.match(r'^\s*([A-Z][A-Z0-9]*(?:[_-][A-Z0-9]+)*)\s*:=', source_line)
+            if assignment:
+                label = assignment.group(1)
+                if label in self.SV_METAVARIABLES:
+                    tokens.add(label)
+            syntax_only = (bool(source_line.strip()) and not re.search(r'[a-z]', source_line)
+                           and ':=' not in source_line
+                           and not re.search(r'[^\sA-Z0-9_.,:|<>\[\](){}…/+-]', source_line))
+            option_match = re.search(
+                r'--?[A-Za-z][\w-]*(?:=|\s+)(?:[A-Z][A-Z0-9_-]*)(?:[\s,]+[A-Z][A-Z0-9_-]*)*',
+                source_line)
+            option_present = bool(re.search(r'--?[A-Za-z][\w-]*(?:=|\s+)', source_line))
+            usage_command = usage_context and bool(re.fullmatch(
+                r'\s*[a-z][\w.-]*(?:\s+(?:\[[A-Z][A-Z0-9_-]*(?:…|\.\.\.)?\]|<[A-Z][A-Z0-9_-]*>|[A-Z][A-Z0-9_-]*(?:…|\.\.\.)?))+\s*',
+                source_line))
+            for match in self.METAVARIABLE_PATTERN.finditer(source_line):
+                token = match.group(1)
+                if token not in self.SV_METAVARIABLES:
+                    continue
+                before, after = source_line[:match.start()], source_line[match.end():]
+                # Build-system substitutions such as @NAME@ are placeholders, not
+                # human-readable metavariables, and must stay byte-for-byte intact.
+                if (before.endswith('@') and after.startswith('@')) or before.endswith('$'):
+                    continue
+                # PATH in “not in PATH” names the process environment variable,
+                # while PATH in a usage signature is a translatable argument.
+                if token == 'PATH' and re.search(r'(?i)\b(?:in|from)\s+$', before):
+                    continue
+                compact_usage = bool(re.fullmatch(r'\s*[\[<({]?' + re.escape(token) + r'(?:…|\.\.\.)?[\]>)}]?\s*', source_line))
+                command_value = option_match and option_match.start() <= match.start() < option_match.end()
+                comma_option_value = option_present and bool(re.search(
+                    r'\[[^\]]*' + r'(?<![A-Za-z0-9_-])' + re.escape(token) + r'(?![A-Za-z0-9_-])' + r'[^\]]*\]',
+                    source_line))
+                prose_argument = bool(re.search(r'(?i)\b(?:about|of|for|in|with|use|using|directory|file|path|device|owner of)\s+$', before))
+                if syntax_only or command_value or comma_option_value or compact_usage or usage_command or prose_argument:
+                    tokens.add(token)
+        for token in sorted(tokens):
+            expected = self.SV_METAVARIABLES.get(token)
+            if not expected:
+                continue
+            if not re.search(r'(?<![A-Za-z0-9_-])' + re.escape(token) + r'(?![A-Za-z0-9_-])', translation):
+                continue
+            message = _("Translate metavariable '{source}' as '{target}'").format(source=token, target=expected)
+            result.add(LintIssue(filepath, line, Severity.WARNING, 'metavariable-translation', message, source[:80]))
 
 
     def _check_number_localization(self, filepath: str, line: int, source: str, translation: str, result: LintResult):

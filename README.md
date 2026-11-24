@@ -7,7 +7,7 @@
 ## Svenska
 
 l10n-lint granskar gettext-PO, Qt-TS, Fluent, XLIFF 1.2/2.x, JSON-kataloger,
-Dart/Flutter-ARB-filer, TOML-kataloger, Microsoft ResX-filer och CUPS/libcups `.strings`-kataloger. Det
+Dart/Flutter-ARB-filer, TOML-kataloger, Microsoft ResX-filer, TBX-ordlistor och CUPS/libcups `.strings`-kataloger. Det
 hittar tomma översättningar, syntaxfel, skillnader i platshållare och pluraler,
 felaktig formatering, brutna taggar och URL:er. Kod, kommandon, filnamn,
 funktionsnamn och identifierliknande variabelnamn i DocBook-markup kontrolleras
@@ -59,7 +59,7 @@ mänsklig granskning.
 
 ## English reference
 
-l10n-lint checks gettext PO, Qt TS, Fluent, XLIFF 1.2/2.x, JSON translation catalogs, Dart/Flutter ARB files, TOML localization catalogs, Microsoft ResX files, and CUPS/libcups `.strings` catalogs for missing translations,
+l10n-lint checks gettext PO, Qt TS, Fluent, XLIFF 1.2/2.x, JSON translation catalogs, Dart/Flutter ARB files, TOML localization catalogs, Microsoft ResX files, TBX terminology files, and CUPS/libcups `.strings` catalogs for missing translations,
 invalid syntax, placeholder mismatches, plural errors and inconsistent formatting. It also preserves
 executable DocBook content such as code, commands, filenames, function names and identifiers.
 Use the command line in CI or the GTK4 desktop interface for interactive review.
@@ -80,9 +80,9 @@ number-format diagnostics.
 
 ## Features
 
-- Validate PO/TS/Fluent/XLIFF/JSON/ARB/TOML/ResX/`.strings` syntax, plural forms, printf/Python/Qt placeholders, tags, whitespace and URLs.
+- Validate PO/TS/Fluent/XLIFF/JSON/ARB/TOML/ResX/TBX/`.strings` syntax, plural forms, printf/Python/Qt placeholders, tags, whitespace and URLs.
 - Share diagnostic IDs and input handling between the CLI and GTK4 interface.
-- Scan local files, directories, remote PO/TS/Fluent/XLIFF/JSON/ARB/TOML/ResX/`.strings` URLs and GitHub repositories.
+- Scan local files, directories, remote PO/TS/Fluent/XLIFF/JSON/ARB/TOML/ResX/TBX/`.strings` URLs and GitHub repositories.
 - Select individual rules or groups, configure severities and load custom TSV glossaries.
 - Store project settings in `pyproject.toml` and baseline existing findings.
 - Compare translations with a source catalog to find missing or obsolete entries.
@@ -207,7 +207,7 @@ scope. These are some useful rule groups and individual IDs:
 | `html-tags`, `xml-tags-mismatch`, `url-preservation` | Markup and URLs |
 | `context-prefix-leak` | CrowdIn `key|Text` context keys are excluded from source checks; leaked prefixes are reported |
 | `escapes`, `newline-mismatch`, `accelerators` | Escapes, newlines and shortcuts |
-| `numerics`, `option-values` | Numbers and command-line option values |
+| `numerics`, `option-values`, `metavariables` | Numbers, command-line values and descriptive metavariables left untranslated, including labels in usage grammar such as `ARGUMENTS := …` |
 | `typo`, `terminology`, `false-friends` | Swedish spelling patterns and word choices |
 | `domain-terminology` | Swedish terminology for music and issue-tracking contexts |
 | `date-format`, `number-localization`, `currency-localization` | Swedish formatting conventions |

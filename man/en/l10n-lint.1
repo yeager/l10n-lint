@@ -97,6 +97,10 @@ Save current findings before filtering. Retains the ordinary lint exit status.
 .BI --reference " FILE"
 Compare entries with a .pot/.po, .ts, .xlf/.xliff or .json catalog of the same format.
 .TP
+.B --allow-translated-varnames
+Allow manually reviewed translations inside DocBook <varname> tags. This stops
+comparison of those values only; tag structure and executable markup remain checked.
+.TP
 .BI --fix " whitespace,ellipsis"
 Preview conservative local UTF-8 PO translation fixes as a unified diff on stderr.
 .TP

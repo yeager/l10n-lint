@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Add `--allow-translated-varnames` for manually reviewed DocBook metavariables; other protected markup stays checked.
+
 ## [1.23.35] - 2026-11-19
 
 - Add a GTK app icon and use the same app ID in the launcher and About dialog.

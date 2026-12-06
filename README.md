@@ -409,6 +409,13 @@ l10n-lint --reference app_en.arb app_sv.arb
 l10n-lint --reference locales/en.toml locales/sv.toml
 ```
 
+For DocBook files, `<varname>` may contain either a technical identifier or a
+translatable metavariable. After manually checking that changed values are
+metavariables, use `--allow-translated-varnames` to permit those changes. The
+option stops comparison of `<varname>` text only; it continues to check tag
+structure and content in executable markup such as `<command>`, `<function>`
+and `<programlisting>`.
+
 PO comparison keys include `msgctxt` and `msgid`; Qt keys use explicit IDs or
 context, disambiguation comment and source text. Missing entries, entries absent
 from the reference, and changed plural/source definitions are reported separately.

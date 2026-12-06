@@ -3581,8 +3581,9 @@ class L10nLinter:
 
         DocBook catalogs mark command names, function identifiers, file names and runnable
         examples with these tags. Identifier-like <varname> values are checked too;
-        localized UI paths in <varname> markup are intentionally excluded. Translating or moving punctuation into them breaks copyable
-        commands and, in the worst case, makes an example invalid.
+        localized UI paths in <varname> markup are intentionally excluded. A reviewer
+        may opt in to translated <varname> values after confirming they are metavariables;
+        this does not relax checks on executable markup such as commands or examples.
         """
         tag_names = "|".join(self._PROTECTED_MARKUP_TAGS)
         pattern = re.compile(r"<(" + tag_names + r")(?:\s[^>]*)?>(.*?)</\1>", re.DOTALL)
@@ -3598,8 +3599,11 @@ class L10nLinter:
         source_varnames = varname_pattern.findall(source)
         translation_varnames = varname_pattern.findall(translation)
         identifier = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?:\(\))?$")
-        protected_varnames = [value for value in source_varnames if identifier.fullmatch(value)]
-        translated_varnames = [
+        allow_translated_varnames = self.config.get('allow_translated_varnames', False)
+        protected_varnames = [] if allow_translated_varnames else [
+            value for value in source_varnames if identifier.fullmatch(value)
+        ]
+        translated_varnames = [] if allow_translated_varnames else [
             target for source_value, target in zip(source_varnames, translation_varnames)
             if identifier.fullmatch(source_value)
         ]
@@ -4321,6 +4325,8 @@ def main():
     parser.add_argument('--baseline', help='Report only findings absent from this baseline')
     parser.add_argument('--write-baseline', metavar='FILE', help='Save current findings before baseline filtering')
     parser.add_argument('--reference', help='Compare with a .pot/.po, .ts, .xlf/.xliff, .json, or .toml source catalog')
+    parser.add_argument('--allow-translated-varnames', action='store_true',
+                        help='Allow manually reviewed translations inside DocBook <varname> tags')
     parser.add_argument('--fix', metavar='RULES', help='Preview local PO or Qt TS fixes: whitespace,ellipsis (diff on stderr)')
     parser.add_argument('--apply', action='store_true', help='Apply the fixes requested by --fix, then lint again')
     parser.add_argument('--verbose', '-V', action='store_true')
@@ -4353,7 +4359,8 @@ def main():
                   'json_format': args.json_format or 'auto',
                   'required_terms': args.required_terms if hasattr(args, 'required_terms') else [],
                   'forbidden_terms': args.forbidden_terms if hasattr(args, 'forbidden_terms') else [],
-                  'glossary_terms': read_glossary(args.glossary) if args.glossary else []}
+                  'glossary_terms': read_glossary(args.glossary) if args.glossary else [],
+                  'allow_translated_varnames': args.allow_translated_varnames}
         if args.translation_memory:
             config['translation_memory'] = read_translation_memory(args.translation_memory)
         if args.list_rules:

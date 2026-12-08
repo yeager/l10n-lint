@@ -3065,18 +3065,33 @@ class L10nLinter:
             return
         
         false_friends = {
-            'actual': ('aktuell', 'faktisk/verklig'),
+            'actual': (('aktuell', 'aktuellt', 'aktuella', 'aktuellare', 'aktuellast'), 'faktisk/verklig'),
             'eventually': ('eventuellt', 'slutligen/till slut'),
             'patron': ('patron', 'kund/beskyddare'),
             'billion': ('biljon', 'miljard'),
             'chef': ('chef', 'kock'),  # Only in cooking context
         }
         
-        source_lower = source.lower()
-        translation_lower = translation.lower()
+        # Match complete words. Substring matching creates false positives for
+        # inflections and for unrelated words (for example "aktualisering").
+        source_words = re.findall(r"\b\w+\b", source.casefold(), flags=re.UNICODE)
+        translation_words = re.findall(r"\b\w+\b", translation.casefold(), flags=re.UNICODE)
+        source_lower = source.casefold()
+        translation_lower = translation.casefold()
         
-        for english_word, (wrong_swedish, correct_swedish) in false_friends.items():
-            if english_word in source_lower and wrong_swedish in translation_lower:
+        for english_word, (wrong_swedish_forms, correct_swedish) in false_friends.items():
+            if isinstance(wrong_swedish_forms, str):
+                wrong_swedish_forms = (wrong_swedish_forms,)
+            wrong_form = next((form for form in wrong_swedish_forms
+                               if form.casefold() in translation_words), None)
+            # "actual" may occur alongside "current" in the same source.
+            # In that case "aktuell" can correctly translate "current" while
+            # "faktisk" correctly translates "actual".
+            if (english_word == 'actual' and wrong_form
+                    and re.search(r"\bcurrent\w*\b", source_lower)
+                    and re.search(r"\bfaktisk\w*\b|\bverklig\w*\b|\bsjälv\w*\b", translation_lower)):
+                wrong_form = None
+            if english_word.casefold() in source_words and wrong_form:
                 # Special handling for chef - only flag in cooking context.
                 if english_word == 'chef' and not any(cook_word in source_lower for cook_word in ['cook', 'kitchen', 'recipe', 'food']):
                     continue
@@ -3091,7 +3106,7 @@ class L10nLinter:
                     severity=Severity.WARNING,
                     rule="false-friends",
                     message=_("False friend: '{english}' should be '{correct}', not '{wrong}'").format(
-                        english=english_word, correct=correct_swedish, wrong=wrong_swedish
+                        english=english_word, correct=correct_swedish, wrong=wrong_form
                     ),
                     context=f"{source[:40]} → {translation[:40]}"
                 ))

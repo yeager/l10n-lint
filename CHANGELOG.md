@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Add `--allow-translated-varnames` for manually reviewed DocBook metavariables; other protected markup stays checked.
+- Match false friends as complete words, recognize common forms of `aktuell`, and avoid warning when `aktuell` correctly translates `current` alongside `actual`.
 
 ## [1.23.35] - 2026-11-19
 

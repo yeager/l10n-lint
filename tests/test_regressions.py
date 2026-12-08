@@ -442,6 +442,32 @@ def test_false_friend_patron_allows_preserved_capitalized_tier_name():
     }]))
     assert not any(issue.rule == 'false-friends' for issue in result.issues)
 
+
+def test_false_friend_actual_does_not_flag_correct_current_and_actual_words():
+    result = lint(po(
+        'The actual speed of the current animation',
+        'Den aktuella animeringens faktiska hastighet',
+    ), checks=['false-friends'])
+    assert not any(issue.rule == 'false-friends' for issue in result.issues)
+
+
+def test_false_friend_actual_does_not_flag_current_and_itself_wording():
+    result = lint(po(
+        'The current tab index. The actual switch will happen later.',
+        'Index för den valda fliken. Själva flikbytet sker senare.',
+    ), checks=['false-friends'])
+    assert not any(issue.rule == 'false-friends' for issue in result.issues)
+
+
+def test_false_friend_actual_flags_wrong_swedish_word():
+    result = lint(po('The actual speed', 'Den aktuella hastigheten'), checks=['false-friends'])
+    assert [issue.rule for issue in result.issues] == ['false-friends']
+
+
+def test_false_friend_actual_matches_inflected_wrong_word():
+    result = lint(po('The actual values', 'Aktuella värden'), checks=['false-friends'])
+    assert [issue.rule for issue in result.issues] == ['false-friends']
+
 def test_ts_fix_preview_apply_preservation_and_idempotence(tmp_path):
     p = tmp_path / 'sv.ts'
     p.write_text('<?xml version="1.0"?><TS><context><name>Ctx</name><message><source>Wait...</source><translation> Vänta... </translation></message></context></TS>')

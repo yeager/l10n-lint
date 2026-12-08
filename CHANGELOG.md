@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Flag `plugin`, `plugins`, `plug-in`, `plug-ins` and Swedish compounds containing these forms in Swedish prose; preserve CamelCase API names, code, paths and link targets.
 - Add `--allow-translated-varnames` for manually reviewed DocBook metavariables; other protected markup stays checked.
 - Match false friends as complete words, recognize common forms of `aktuell`, and avoid warning when `aktuell` correctly translates `current` alongside `actual`.
 

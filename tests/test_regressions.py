@@ -177,6 +177,19 @@ def test_project_memory_terms_and_unicode_integrity():
     assert {'consistency', 'required-term-missing', 'forbidden-term', 'bidi-control'} <= {issue.rule for issue in result.issues}
 
 
+def test_plugin_is_forbidden_in_swedish_prose_but_not_code_or_link_targets():
+    prose = lint(po('Source', 'Aktivera pluginhanteraren och webbläsarplugin.'), checks=['forbidden-term'])
+    hits = [issue for issue in prose.issues if issue.rule == 'forbidden-term']
+    assert len(hits) == 1
+    assert 'insticksmodul' in hits[0].message
+
+    protected = ('Se [url=$DOCS_URL/tutorials/plugins/editor/index.html]redigeraren[/url]. '
+                 '[codeblock]\n# Plugin\n[/codeblock] **EditorPlugin** '
+                 '`editor_plugin.cpp`')
+    result = lint(po('Source', protected), checks=['forbidden-term'])
+    assert not [issue for issue in result.issues if issue.rule == 'forbidden-term']
+
+
 def ts(translations, type_='', numerus=True):
     return '<TS language="sv"><context><name>App</name>\n<message' + (' numerus="yes"' if numerus else '') + '><source>%n file(s)</source>\n<translation type="' + type_ + '">' + translations + '</translation></message></context></TS>'
 

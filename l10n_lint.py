@@ -1570,10 +1570,70 @@ class L10nLinter:
                 continue
             seen.add(spec.method)
             getattr(self, spec.method)(filepath, line, source, translation, result)
+        glossary_text = self._glossary_visible_text(translation)
+        # “plugin” is English in Swedish prose. Keep API identifiers and code
+        # intact by checking only the prose extracted above.
+        if (getattr(self, '_current_lang', '').split('_')[0].split('-')[0] == 'sv'
+                and self._find_forbidden_plugin(glossary_text)):
+            result.add(LintIssue(filepath, line, Severity.WARNING, 'forbidden-term',
+                "Use 'insticksmodul' instead of the English word 'plugin'", source))
         for wrong, correct, context in self.config.get('glossary_terms', []):
-            if re.search(r'(?<!\w)' + re.escape(wrong) + r'(?!\w)', translation, re.IGNORECASE):
+            if re.search(r'(?<!\w)' + re.escape(wrong) + r'(?!\w)', glossary_text, re.IGNORECASE):
                 result.add(LintIssue(filepath, line, Severity.WARNING, 'glossary',
                     f"Prefer '{correct}' over '{wrong}'" + (f" ({context})" if context else ''), source))
+
+    @staticmethod
+    def _glossary_visible_text(translation):
+        """Return prose for glossary checks, excluding URLs and protected code.
+
+        RST link labels remain visible and are retained, while their destinations
+        are removed. Inline literals, API roles, Godot code blocks, and bracketed
+        class references are implementation tokens rather than prose.
+        """
+        text = translation
+        # Preserve link labels but discard Godot's URL target, where English
+        # API and documentation paths (for example ``tutorials/plugins/...``)
+        # are not translated UI prose.
+        text = re.sub(r'\[url=[^\]]+\](.*?)\[/url\]', r'\1', text,
+                      flags=re.IGNORECASE | re.DOTALL)
+        # Preserve the human-readable label of an RST external link and discard
+        # its destination before the general URL pass.
+        text = re.sub(r'`([^`<>]+?)\s*<https?://[^>]+>`_+', r'\1', text)
+        text = re.sub(r'\[codeblocks\].*?\[/codeblocks\]', ' ', text,
+                      flags=re.IGNORECASE | re.DOTALL)
+        for tag in ('code', 'codeblock', 'gdscript', 'csharp'):
+            text = re.sub(r'\[' + tag + r'\].*?\[/'+tag+r'\]', ' ', text,
+                          flags=re.IGNORECASE | re.DOTALL)
+        # Sphinx roles such as :ref:`class_Resource` and inline code literals.
+        text = re.sub(r':[a-zA-Z0-9_-]+:`[^`]*`', ' ', text)
+        text = re.sub(r'``.*?``', ' ', text, flags=re.DOTALL)
+        text = re.sub(r'`[^`]*`', ' ', text)
+        # Godot's bracket syntax marks API names and code, for example
+        # [Resource], [param shader], [code]true[/code].
+        text = re.sub(r'\[(?:class|method|member|param|signal|constant|enum|operator|annotation|theme_item)\s+[^\]]+\]', ' ', text,
+                      flags=re.IGNORECASE)
+        text = re.sub(r'\[[A-Z][A-Za-z0-9_]*\]', ' ', text)
+        text = re.sub(r'\[(?:code|gdscript|csharp)\].*?\[/[^\]]+\]', ' ', text,
+                      flags=re.IGNORECASE | re.DOTALL)
+        text = re.sub(r'(?i)(?:https?://|www\.)[^\s<>\])]+', ' ', text)
+        text = re.sub(r'<[^>]+>', ' ', text)
+        text = re.sub(r'\{[^}]*\}|%\([^)]+\)[a-zA-Z]|%[0-9+.# -]*[a-zA-Z]', ' ', text)
+        return text
+
+    @staticmethod
+    def _find_forbidden_plugin(text):
+        """Find plugin anglicisms but leave Godot API/file identifiers intact."""
+        pattern = re.compile(r'(?<!\w)[\w-]*(?:plug[ -]?ins?)[\w-]*(?!\w)', re.IGNORECASE)
+        for match in pattern.finditer(text):
+            word = match.group(0)
+            # CamelCase API names (EditorPlugin), snake_case identifiers, and
+            # source paths are not Swedish prose and must remain unchanged.
+            if '_' in word or '/' in word or '.' in word:
+                continue
+            if re.search(r'[a-z][A-Z]', word):
+                continue
+            return word
+        return None
 
     def _check_project_terms(self, filepath, line, source, translation, result):
         """Apply project-specific required and forbidden terminology."""

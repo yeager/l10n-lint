@@ -249,6 +249,10 @@ def read_glossary(path):
         if not line.strip() or line.lstrip().startswith('#'):
             continue
         fields = line.split('\t')
+        if (len(fields) >= 2
+                and fields[0].strip().casefold() in {'source', 'wrong', 'english', 'source term'}
+                and fields[1].strip().casefold() in {'target', 'correct', 'swedish', 'translation'}):
+            continue
         if len(fields) not in (2, 3) or not fields[0].strip() or not fields[1].strip():
             raise ValueError(f'{path}:{number}: expected wrong<TAB>correct[<TAB>context]')
         terms.append(tuple(v.strip() for v in fields) + (('',) if len(fields) == 2 else ()))

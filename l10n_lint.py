@@ -1601,6 +1601,10 @@ class L10nLinter:
         text = re.sub(r'`([^`<>]+?)\s*<https?://[^>]+>`_+', r'\1', text)
         text = re.sub(r'\[codeblocks\].*?\[/codeblocks\]', ' ', text,
                       flags=re.IGNORECASE | re.DOTALL)
+        # Godot uses pipe-delimited icon substitutions such as ``|editor|``.
+        # These are build tokens, not Swedish words, and must remain unchanged
+        # so the rendered documentation can display the corresponding icons.
+        text = re.sub(r'\|[A-Za-z_][A-Za-z0-9_]*\|', ' ', text)
         for tag in ('code', 'codeblock', 'gdscript', 'csharp'):
             text = re.sub(r'\[' + tag + r'\].*?\[/'+tag+r'\]', ' ', text,
                           flags=re.IGNORECASE | re.DOTALL)
@@ -1617,6 +1621,11 @@ class L10nLinter:
                       flags=re.IGNORECASE | re.DOTALL)
         text = re.sub(r'(?i)(?:https?://|www\.)[^\s<>\])]+', ' ', text)
         text = re.sub(r'<[^>]+>', ' ', text)
+        # Keep implementation paths and built-in shader/API identifiers out of
+        # prose terminology checks. ``Tween`` and ``VERTEX`` are Godot tokens;
+        # lowercase prose ``tween`` and ``vertex`` must still be checked.
+        text = re.sub(r'(?<![\w.-])(?:[\w.-]+/)+[\w.-]*(?![\w.-])', ' ', text)
+        text = re.sub(r'(?<!\w)(?:Tween|VERTEX)(?!\w)', ' ', text)
         text = re.sub(r'\{[^}]*\}|%\([^)]+\)[a-zA-Z]|%[0-9+.# -]*[a-zA-Z]', ' ', text)
         return text
 

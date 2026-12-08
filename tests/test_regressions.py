@@ -190,6 +190,27 @@ def test_plugin_is_forbidden_in_swedish_prose_but_not_code_or_link_targets():
     assert not [issue for issue in result.issues if issue.rule == 'forbidden-term']
 
 
+def test_godot_glossary_ignores_build_tokens_paths_and_api_identifiers():
+    config = {'glossary_terms': [
+        ('editor', 'redigerare', 'Godot-prosa'),
+        ('tween', 'interpolering', 'Godot-animering'),
+        ('vertex', 'hörnpunkt', 'Godot-geometri'),
+    ]}
+    protected = ('|editor| Redigeraren visar ``editor/project_upgrade/map.cpp`` '
+                 'och `editor/ <https://github.com/godotengine/godot/tree/master/editor>`__. '
+                 '[Tween] används i koden och **VERTEX** är en inbyggd shadervariabel.')
+    result = lint(po('Source', protected), checks=['glossary'], config=config)
+    assert not [issue for issue in result.issues if issue.rule == 'glossary']
+
+    prose = lint(po('Source', 'Använd editor, tween och vertex.'),
+                 checks=['glossary'], config=config)
+    assert [issue.message for issue in prose.issues if issue.rule == 'glossary'] == [
+        "Prefer 'redigerare' over 'editor' (Godot-prosa)",
+        "Prefer 'interpolering' over 'tween' (Godot-animering)",
+        "Prefer 'hörnpunkt' over 'vertex' (Godot-geometri)",
+    ]
+
+
 def ts(translations, type_='', numerus=True):
     return '<TS language="sv"><context><name>App</name>\n<message' + (' numerus="yes"' if numerus else '') + '><source>%n file(s)</source>\n<translation type="' + type_ + '">' + translations + '</translation></message></context></TS>'
 

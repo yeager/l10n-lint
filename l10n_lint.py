@@ -3303,9 +3303,10 @@ class L10nLinter:
             if wl in self._COMMON_TYPOS:
                 typos_found.append(f"{w} → {self._COMMON_TYPOS[wl]}")
         
-        # Swedish compounds normally reduce three equal consecutive letters to
-        # two.  Flag consonant triples, while retaining the narrowly scoped exemptions
-        # required for intentional dialogue and format tokens.
+        # ISOF FAQ 31080: when three identical consonants meet at a Swedish
+        # compound boundary, one is omitted. Flag candidates for review rather
+        # than rewriting unknown words; retain scoped exemptions for dialogue
+        # and format tokens.
         source_words = {source_word.lower() for source_word in re.findall(r'\b\w+\b', source)}
         for word in re.findall(r'\b[a-zåäö]+\b', clean, re.IGNORECASE):
             if not re.search(r'([bcdfghjklmnpqrstvwxz])\1{2,}', word, re.IGNORECASE):

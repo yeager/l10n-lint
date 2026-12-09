@@ -2940,14 +2940,19 @@ class L10nLinter:
         # only treat it as music when the surrounding source makes that sense.
         # `key` and `scale` are common in font editors; they alone are not
         # sufficient evidence of musical notation.
-        music_keywords = {'chord', 'tempo', 'clef', 'measure', 'bar'}
+        music_keywords = {'chord', 'tempo', 'clef', 'bar'}
         music_staff = re.search(r'\b(?:musical|music|notation|five-line) staff\b|\bstaff (?:notation|lines?)\b', source_lower)
         music_keyword = any(re.search(rf'\b{re.escape(keyword)}\b', source_lower) for keyword in music_keywords)
+        # "Measure" is also a generic policy/action word in product and civic
+        # text. Only use it as music evidence when another musical term is
+        # present in the same source string.
+        music_measure = bool(re.search(r'\bmeasures?\b', source_lower) and re.search(
+            r'\b(?:music|musical|notation|score|melody|rhythm|chord|tempo|clef|bar|note)\b', source_lower))
         # A generic UI note is not a musical note. Require additional musical
         # context before classifying a string containing only “note” as music.
         music_note = bool(re.search(r'\bnote\b', source_lower) and re.search(
             r'\b(?:music|musical|notation|score|melody|rhythm|chord|tempo|clef|measure|bar)\b', source_lower))
-        if music_staff or music_keyword or music_note:
+        if music_staff or music_keyword or music_note or music_measure:
             return 'music'
 
         # A hardware tracker (for example PS Move Tracker) is not an issue tracker.

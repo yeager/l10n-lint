@@ -2063,6 +2063,12 @@ class L10nLinter:
         # sentence punctuation.
         source_stripped = unescape(source).rstrip()
         trans_stripped = unescape(translation).rstrip()
+        # A terminal single-letter abbreviation in an all-caps UI label (e.g.
+        # “BASE N.”) is not sentence punctuation. A full Swedish expansion can
+        # correctly omit that period.
+        if source_stripped.isupper() and re.search(r'\s[A-Z]\.$', source_stripped):
+            return
+
         # Standard abbreviations used as fixed-width Swedish column headings
         # carry a period as part of the abbreviation.
         if trans_stripped in frozenset({'Inloggn.'}) or re.search(r'\b\d+\s+[A-Z]\.[A-Z]\.$', trans_stripped):
@@ -3581,6 +3587,12 @@ class L10nLinter:
         source_punctuation = trailing_tags.sub('', source_clean).rstrip()
         trans_punctuation = trailing_tags.sub('', trans_clean).rstrip()
         
+        # A terminal single-letter abbreviation in an all-caps UI label (e.g.
+        # “BASE N.”) is not sentence punctuation. A full Swedish expansion can
+        # correctly omit that period.
+        if source_clean.isupper() and re.search(r'\s[A-Z]\.$', source_clean):
+            return
+
         # Skip if source contains common abbreviations  
         abbrev_patterns = [r'\b(Mr|Mrs|Ms|Dr|Prof|etc|vs|e\.g|i\.e)\.']
         for pattern in abbrev_patterns:

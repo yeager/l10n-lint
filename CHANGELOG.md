@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Ignore the terminal period of a single-letter abbreviation in an all-caps UI label, such as `BASE N.`, so expanded Swedish labels do not receive a false end-stop warning.
 - Do not flag alphanumeric character ranges such as `(0-9)` as Swedish numeric ranges.
 - Avoid classifying generic policy and civic uses of “measure” as music terminology unless the source contains other musical context.
 - Recognize Qt positional placeholders joined to literal words (for example `%2Enter`) when the target preserves the same placeholder, avoiding false printf-format errors.

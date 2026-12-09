@@ -1923,6 +1923,17 @@ class L10nLinter:
             kinds = ['python']
         else:
             kinds = ['printf']
+            # Qt positional placeholders may be concatenated with a literal
+            # word, e.g. ``%2Enter``.  The adjacent uppercase letter makes
+            # this look like a C printf ``%2E`` conversion, even though Qt
+            # substitutes ``%2`` and leaves ``Enter`` as UI text.  Infer Qt
+            # only when source and target preserve the same such argument
+            # identity, so ordinary printf diagnostics remain checked.
+            qt_suffix = re.compile(r'%(L?[1-9]\d?)(?=[A-Z][a-z])')
+            source_qt_suffixes = Counter(qt_suffix.findall(source))
+            target_qt_suffixes = Counter(qt_suffix.findall(translation))
+            if source_qt_suffixes and source_qt_suffixes == target_qt_suffixes:
+                kinds = ['qt']
             # A lone braced UI label such as ``{All}`` is common in font and
             # layout tools. Without an explicit python-brace-format flag it
             # is literal notation, not a runtime placeholder. Keep automatic

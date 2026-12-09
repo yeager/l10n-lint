@@ -1679,6 +1679,12 @@ class L10nLinter:
         ipv4_spans = [match.span() for match in re.finditer(r'\b(?:\d{1,3}\.){3}\d{1,3}\b', style_text)]
         iso_date_spans = [match.span() for match in re.finditer(r'\b\d{4}-\d{2}-\d{2}\b', style_text)]
         regex_class_spans = [match.span() for match in re.finditer(r'\[(?:\\.|[^]\\])*\]', style_text)]
+        # Literal character ranges in prose/code examples, such as ``(a-z)``,
+        # ``(A-Z)`` and ``(0-9)``, describe allowed characters rather than a
+        # Swedish numeric interval.
+        character_range_spans = [
+            match.span() for match in re.finditer(r'\b[A-Za-z0-9]-[A-Za-z0-9]\b', style_text)
+        ]
         # Encoding names such as ISO-8859-1 are identifiers. Their hyphens are
         # structural syntax, not Swedish prose number ranges.
         encoding_identifier_spans = [
@@ -1723,7 +1729,7 @@ class L10nLinter:
             if rule == 'number-range-dash':
                 matches = (match for match in matches if not any(
                     start <= match.start() and match.end() <= end
-                    for start, end in iso_date_spans + encoding_identifier_spans + standard_identifier_spans + ppd_reference_spans
+                    for start, end in iso_date_spans + encoding_identifier_spans + standard_identifier_spans + ppd_reference_spans + character_range_spans
                 ))
                 # Character classes such as ``[0-7]`` describe command syntax,
                 # not a Swedish numeric range.

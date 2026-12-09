@@ -1,5 +1,7 @@
 # Changelog
 
+- Keep the reviewed `fjärrresurs` word family out of the generic triple-consonant typo warning.
+
 ## [Unreleased]
 
 - Ignore the terminal period of a single-letter abbreviation in an all-caps UI label, such as `BASE N.`, so expanded Swedish labels do not receive a false end-stop warning.

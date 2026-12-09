@@ -3314,8 +3314,15 @@ class L10nLinter:
         # than rewriting unknown words; retain scoped exemptions for dialogue
         # and format tokens.
         source_words = {source_word.lower() for source_word in re.findall(r'\b\w+\b', source)}
+        triple_consonant_exceptions = {
+            'fjärrresurs', 'fjärrresurser', 'fjärrresursen', 'fjärrresurserna',
+        }
         for word in re.findall(r'\b[a-zåäö]+\b', clean, re.IGNORECASE):
             if not re.search(r'([bcdfghjklmnpqrstvwxz])\1{2,}', word, re.IGNORECASE):
+                continue
+            # Keep the reviewed fjärrresurs family; the generic boundary
+            # heuristic otherwise mistakes its established spelling for a typo.
+            if word.lower() in triple_consonant_exceptions:
                 continue
             # Unchanged source tokens (IEEE, PPP, pppd, III, www) are
             # technical names, not Swedish compounds. Curated typo checks

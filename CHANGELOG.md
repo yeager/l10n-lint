@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- Preserve unchanged quoted source syntax examples in Swedish numeric-range checks.
 - Preserve the official `OAuth 2.0` protocol name in Swedish decimal-separator checks.
 - Ignore the terminal period of a single-letter abbreviation in an all-caps UI label, such as `BASE N.`, so expanded Swedish labels do not receive a false end-stop warning.
 - Do not flag alphanumeric character ranges such as `(0-9)` as Swedish numeric ranges.

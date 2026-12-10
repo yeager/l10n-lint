@@ -268,6 +268,24 @@ def test_regular_expression_class_is_not_a_swedish_number_range():
     assert not result.issues
 
 
+def test_preserved_quoted_source_syntax_is_not_a_swedish_number_range():
+    result = lint(
+        'For example "1-9;15-17;19,19A"',
+        'Till exempel "1-9;15-17;19,19A"',
+        checks='number-range-dash',
+    )
+    assert not result.issues
+
+
+def test_number_ranges_outside_preserved_quoted_syntax_are_still_reported():
+    result = lint(
+        'Example "1-9;15-17;19,19A" then 21-22',
+        'Till exempel "1-9;15-17;19,19A" och sedan 21-22',
+        checks='number-range-dash',
+    )
+    assert [issue.rule for issue in result.issues] == ['number-range-dash']
+
+
 def test_html_entity_apostrophe_is_not_terminal_punctuation():
     result = lint('Mode &apos;custom&apos;', 'Läge ”custom”', checks='inconsistent-punctuation')
     assert not result.issues

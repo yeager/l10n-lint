@@ -1685,6 +1685,16 @@ class L10nLinter:
         character_range_spans = [
             match.span() for match in re.finditer(r'\b[A-Za-z0-9]-[A-Za-z0-9]\b', style_text)
         ]
+        # Preserve numeric ranges inside quoted source examples when the
+        # translation keeps the complete quoted literal unchanged. These are
+        # format examples (for example "1-9;15-17;19,19A"), not Swedish prose.
+        source_quoted_literals = {
+            match.group(0) for match in re.finditer(r'"(?:\\.|[^"\\])*"', source)
+        }
+        preserved_quoted_literal_spans = [
+            match.span() for match in re.finditer(r'"(?:\\.|[^"\\])*"', style_text)
+            if match.group(0) in source_quoted_literals
+        ]
         # Encoding names such as ISO-8859-1 are identifiers. Their hyphens are
         # structural syntax, not Swedish prose number ranges.
         encoding_identifier_spans = [
@@ -1729,7 +1739,7 @@ class L10nLinter:
             if rule == 'number-range-dash':
                 matches = (match for match in matches if not any(
                     start <= match.start() and match.end() <= end
-                    for start, end in iso_date_spans + encoding_identifier_spans + standard_identifier_spans + ppd_reference_spans + character_range_spans
+                    for start, end in iso_date_spans + encoding_identifier_spans + standard_identifier_spans + ppd_reference_spans + character_range_spans + preserved_quoted_literal_spans
                 ))
                 # Character classes such as ``[0-7]`` describe command syntax,
                 # not a Swedish numeric range.

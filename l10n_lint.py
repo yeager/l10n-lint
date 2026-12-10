@@ -2802,6 +2802,10 @@ class L10nLinter:
         trans_decimals = decimal_pattern.findall(translation)
         if not trans_decimals:
             return
+
+        # OAuth 2.0 is the standardized protocol name; its dot is not a
+        # Swedish decimal separator and must remain unchanged in translations.
+        oauth_2_0 = re.search(r'\bOAuth\s+(2\.0)\b', translation, re.IGNORECASE)
         
         # Get decimals from source too
         source_decimals = set(decimal_pattern.findall(source))
@@ -2809,6 +2813,11 @@ class L10nLinter:
         for num in trans_decimals:
             # Skip if same number exists in source (likely intentional: version, constant)
             if num in source_decimals:
+                continue
+
+            # Preserve the official spelling of OAuth 2.0 when the protocol
+            # version is expanded from a compact source such as OAuth2.
+            if num == '2.0' and oauth_2_0 and translation.find(num) == oauth_2_0.start(1):
                 continue
             
             # Skip time formats: H.MM or HH.MM (for example 9.00, 12.30, 23.59).

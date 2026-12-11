@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+- Exclude URLs, ISBNs and bibliography citation lines from numeric-range typography checks; their hyphens are identifiers or source metadata.
+- Recognize dotted groups of three digits as Swedish thousands-separator errors, not decimal-separator errors.
+- Accept the reviewed `dörrregel` compound family in the generic triple-consonant heuristic.
+- Stop URL-preservation matching at a Markdown link's closing parenthesis, including when source text runs directly into the next word.
 - Ignore paired Markdown underscores when checking keyboard accelerators, so italicized Swedish words beginning with å, ä or ö are not reported as mnemonics.
 - Limit content-based domain terminology heuristics to short strings; long descriptions can mention several fields and otherwise produce unrelated warnings.
 - Apply the `redaktör` → `redigerare` preference only when the source explicitly refers to a software editing tool, not a person's editorial profession.

@@ -1664,7 +1664,7 @@ class L10nLinter:
         """Check unambiguous Swedish typography forms from the style guide."""
         checks = (
             (r'“', 'quote-style', 'Use Swedish quotation marks ”…”'),
-            (r'\b\d{1,3}(?:\.\d{3}){2,}\b', 'large-number-grouping', 'Group large Swedish numbers with spaces, not periods'),
+            (r'\b\d{1,3}(?:\.\d{3})+\b', 'large-number-grouping', 'Group large Swedish numbers with spaces, not periods'),
             (r'\b\d+(?:,\d+)?%(?!\w)', 'percent-spacing', 'Insert a space before the percent sign in Swedish'),
             # Swedish uses an unspaced en dash in ranges (11–12). If a plain
             # hyphen has to stand in for a dash, Svenska skrivregler says to
@@ -1678,7 +1678,20 @@ class L10nLinter:
         style_text = re.sub(r'%%', '', translation)
         ipv4_spans = [match.span() for match in re.finditer(r'\b(?:\d{1,3}\.){3}\d{1,3}\b', style_text)]
         iso_date_spans = [match.span() for match in re.finditer(r'\b\d{4}-\d{2}-\d{2}\b', style_text)]
+        # Hyphens in URLs, DOIs, ISBNs and similar bibliography identifiers
+        # are structural and must not be changed into Swedish range dashes.
+        url_spans = [match.span() for match in re.finditer(r'https?://[^\s)>]+', style_text, re.IGNORECASE)]
+        isbn_spans = [match.span() for match in re.finditer(r'\bISBN(?:-1[03])?\s*:?[ \t]*[0-9Xx][0-9Xx -]{6,}[0-9Xx]', style_text, re.IGNORECASE)]
         regex_class_spans = [match.span() for match in re.finditer(r'\[(?:\\.|[^]\\])*\]', style_text)]
+        # Numeric hyphens in bibliography entries (years, page ranges, catalogue
+        # references) are source metadata, not Swedish running prose. Preserve
+        # complete lines that explicitly identify a citation or ISBN.
+        bibliography_line_spans = [
+            match.span() for match in re.finditer(
+                r'(?m)^.*(?:\[#\d+\]|\bISBN(?:-1[03])?\b|\bdoi\s*:).*$',
+                style_text, re.IGNORECASE
+            )
+        ]
         # Literal character ranges in prose/code examples, such as ``(a-z)``,
         # ``(A-Z)`` and ``(0-9)``, describe allowed characters rather than a
         # Swedish numeric interval.
@@ -1732,14 +1745,14 @@ class L10nLinter:
             if rule == 'large-number-grouping':
                 matches = (match for match in matches if not any(
                     start <= match.start() and match.end() <= end
-                    for start, end in ipv4_spans
+                    for start, end in ipv4_spans + url_spans + isbn_spans + bibliography_line_spans
                 ))
             # ISO 8601 dates use hyphens structurally. A submatch such as
             # ``1970-01`` is not a Swedish numeric range and must be kept.
             if rule == 'number-range-dash':
                 matches = (match for match in matches if not any(
                     start <= match.start() and match.end() <= end
-                    for start, end in iso_date_spans + encoding_identifier_spans + standard_identifier_spans + ppd_reference_spans + character_range_spans + preserved_quoted_literal_spans
+                    for start, end in iso_date_spans + url_spans + isbn_spans + encoding_identifier_spans + standard_identifier_spans + ppd_reference_spans + character_range_spans + preserved_quoted_literal_spans + bibliography_line_spans
                 ))
                 # Character classes such as ``[0-7]`` describe command syntax,
                 # not a Swedish numeric range.
@@ -2547,6 +2560,10 @@ class L10nLinter:
         source_words = re.findall(r'\b(\w+)\s+\1\b', source_for_repeat, re.IGNORECASE)
         # A translated sound effect can use a different word (COUGH → HOST),
         # while retaining the intentional repetition from the source.
+        # A repeated digit group in a formatted number (1,000,000) is not a
+        # repeated word; the punctuation-stripped representation can otherwise
+        # make numeric groups look like duplicated tokens.
+        words = [word for word in words if not word.isdigit()]
         unexpected = [] if source_words else words
         if unexpected:
             result.add(LintIssue(
@@ -2832,6 +2849,13 @@ class L10nLinter:
         source_decimals = set(decimal_pattern.findall(source))
         
         for num in trans_decimals:
+            # Periods between groups of three digits are sometimes used as a
+            # thousands separator in imported text (1.464, 280.000), not a
+            # decimal point. Swedish groups large numbers with spaces. The
+            # dedicated style rule reports these cases with the right remedy.
+            if re.fullmatch(r'\d{1,3}(?:\.\d{3})+', num):
+                continue
+
             # Skip if same number exists in source (likely intentional: version, constant)
             if num in source_decimals:
                 continue
@@ -3368,6 +3392,10 @@ class L10nLinter:
         source_words = {source_word.lower() for source_word in re.findall(r'\b\w+\b', source)}
         triple_consonant_exceptions = {
             'fjärrresurs', 'fjärrresurser', 'fjärrresursen', 'fjärrresurserna',
+            # Verified compounds from the hardware and building-services
+            # terminology used in Stellarium's planetary-feature descriptions.
+            'dörrregel', 'dörrregeln', 'dörrregelns', 'dörrreglar',
+            'dörrreglarna', 'dörrreglars',
         }
         for word in re.findall(r'\b[a-zåäö]+\b', clean, re.IGNORECASE):
             if not re.search(r'([bcdfghjklmnpqrstvwxz])\1{2,}', word, re.IGNORECASE):
@@ -4009,7 +4037,10 @@ class L10nLinter:
 
     def _check_url_preservation(self, filepath: str, line: int, source: str, translation: str, result: LintResult):
         """Check that URLs in source are preserved in translation."""
-        url_pattern = r'https?://[^\s<>"\']*'
+        # Stop at a Markdown link's closing parenthesis. Some source strings
+        # omit a space after the link (``](https://example.test)Page``); the
+        # suffix is adjacent prose, not part of the URL.
+        url_pattern = r'https?://[^\s<>"\')]*'
 
         def urls(text: str) -> set[str]:
             # Sentence punctuation is not normally part of a URL. Treat a

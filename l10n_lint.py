@@ -3694,8 +3694,9 @@ class L10nLinter:
         # A terminal full stop inside matching markup is still terminal
         # punctuation, e.g. <em>Sentence.</em>.
         trailing_tags = re.compile(r'(?:</[A-Za-z][A-Za-z0-9:_-]*>\s*)+$')
-        source_punctuation = trailing_tags.sub('', source_clean).rstrip()
-        trans_punctuation = trailing_tags.sub('', trans_clean).rstrip()
+        closing_quotes = '"\'”’»›'
+        source_punctuation = trailing_tags.sub('', source_clean).rstrip().rstrip(closing_quotes).rstrip()
+        trans_punctuation = trailing_tags.sub('', trans_clean).rstrip().rstrip(closing_quotes).rstrip()
         
         # A terminal single-letter abbreviation in an all-caps UI label (e.g.
         # “BASE N.”) is not sentence punctuation. A full Swedish expansion can

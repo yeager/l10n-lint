@@ -313,6 +313,12 @@ def test_end_stop_inside_matching_markup_is_preserved():
     assert not result.issues
 
 
+def test_end_stop_inside_source_quotes_matches_swedish_punctuation_outside_quote():
+    result = lint('Indonesian word for “beautiful.”',
+                  'Indonesiska för ”vacker”.', checks=('end-stop-mismatch',))
+    assert not result.issues
+
+
 def test_crlf_and_lf_have_equivalent_escape_counts():
     result = lint('First line\r\nSecond line', 'Första raden\nAndra raden',
                   checks=('escaped-chars-mismatch',))

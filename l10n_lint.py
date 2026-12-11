@@ -2555,6 +2555,17 @@ class L10nLinter:
         strip_markup = lambda text: re.sub(r'</?[A-Za-z][\w:.-]*(?:\s[^>]*)?>', '', text)
         translation_for_repeat = strip_markup(translation)
         source_for_repeat = strip_markup(source)
+        # Headings and HTML table cells are structural labels.  Counting them
+        # with adjacent prose can manufacture duplicate-word warnings.
+        def prose_lines(text):
+            return '\n'.join(
+                ' ' if re.match(r'\s*#{1,6}\s', line)
+                or re.search(r'<\s*/?\s*(?:table|tr|td|th)\b', line, re.IGNORECASE)
+                else line
+                for line in text.split('\n')
+            )
+        translation_for_repeat = prose_lines(translation_for_repeat)
+        source_for_repeat = prose_lines(source_for_repeat)
         translation_for_repeat = re.sub(r'\bär det det\b', 'är det', translation_for_repeat, flags=re.IGNORECASE)
         words = re.findall(r'\b(\w+)\s+\1\b', translation_for_repeat, re.IGNORECASE)
         source_words = re.findall(r'\b(\w+)\s+\1\b', source_for_repeat, re.IGNORECASE)
@@ -2577,10 +2588,22 @@ class L10nLinter:
     
     def _check_cross_newline_duplicates(self, filepath: str, line: int, source: str, translation: str, result: LintResult):
         """Check for words duplicated across newline boundaries (e.g. 'word\\nword')."""
+        # HTML table cells can end and begin with the same tag, while encoded
+        # entities such as ``&gt;`` are markup rather than repeated words.
+        entity_pattern = r'&(?:#\d+|#x[0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]+);'
         lines = translation.split('\n')
         for i in range(len(lines) - 1):
-            end_words = lines[i].rstrip().split()
-            start_words = lines[i + 1].lstrip().split()
+            adjacent = lines[i] + '\n' + lines[i + 1]
+            if (re.match(r'\s*#{1,6}\s', lines[i])
+                    or re.match(r'\s*#{1,6}\s', lines[i + 1])
+                    or lines[i].lstrip().startswith('|')
+                    or lines[i + 1].lstrip().startswith('|')
+                    or re.search(r'<\s*/?\s*(?:table|tr|td|th)\b', adjacent, re.IGNORECASE)):
+                continue
+            left = re.sub(entity_pattern, ' ', lines[i])
+            right = re.sub(entity_pattern, ' ', lines[i + 1])
+            end_words = left.rstrip().split()
+            start_words = right.lstrip().split()
             if not end_words or not start_words:
                 continue
             end_word = end_words[-1].strip('.,;:!?"\'()[]{}')
@@ -3835,6 +3858,19 @@ class L10nLinter:
         markup_pattern = r'</?[A-Za-z][\w:.-]*(?:\s[^>]*)?>'
         translation_for_tokens = re.sub(markup_pattern, ' ', translation)
         source_for_tokens = re.sub(markup_pattern, ' ', source)
+        # Skip structural headings and table rows; a section title followed by
+        # prose often repeats its first word, while table cells are not a
+        # continuous sentence.
+        def prose_lines(text):
+            return '\n'.join(
+                ' ' if re.match(r'\s*#{1,6}\s', line)
+                or re.search(r'<\s*/?\s*(?:table|tr|td|th)\b', line, re.IGNORECASE)
+                or line.lstrip().startswith('|')
+                else line
+                for line in text.split('\n')
+            )
+        translation_for_tokens = prose_lines(translation_for_tokens)
+        source_for_tokens = prose_lines(source_for_tokens)
         # HTML entities are punctuation/markup, not prose tokens.  In
         # particular, opening and closing &quot; must not look like a repeated
         # Swedish word.

@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- Ignore Markdown headings and HTML table cell boundaries in duplicate-word checks, and strip HTML entities from cross-line duplicate checks.
+- Ignore Markdown pipe-table rows alongside headings and HTML table cells when detecting adjacent duplicate words.
+
 - Exclude URLs, ISBNs and bibliography citation lines from numeric-range typography checks; their hyphens are identifiers or source metadata.
 - Recognize dotted groups of three digits as Swedish thousands-separator errors, not decimal-separator errors.
 - Accept the reviewed `dörrregel` compound family in the generic triple-consonant heuristic.

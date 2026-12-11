@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- Ignore paired Markdown underscores when checking keyboard accelerators, so italicized Swedish words beginning with å, ä or ö are not reported as mnemonics.
+- Limit content-based domain terminology heuristics to short strings; long descriptions can mention several fields and otherwise produce unrelated warnings.
+- Apply the `redaktör` → `redigerare` preference only when the source explicitly refers to a software editing tool, not a person's editorial profession.
 - Preserve unchanged quoted source syntax examples in Swedish numeric-range checks.
 - Preserve the official `OAuth 2.0` protocol name in Swedish decimal-separator checks.
 - Ignore the terminal period of a single-letter abbreviation in an all-caps UI label, such as `BASE N.`, so expanded Swedish labels do not receive a false end-stop warning.

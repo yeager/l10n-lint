@@ -2365,11 +2365,22 @@ class L10nLinter:
         """Remove HTML entities like &amp; &lt; &gt; &quot; to avoid false accelerator matches."""
         return re.sub(r'&[a-zA-Z]+;', '', text)
 
+    @staticmethod
+    def _strip_markdown_italics(text: str) -> str:
+        """Remove paired Markdown underscore emphasis before checking mnemonics.
+
+        A leading underscore in ``_Ödlan_`` is emphasis punctuation, not a
+        keyboard accelerator. Unmatched underscores are kept because importers
+        can use a single underscore as an accelerator marker.
+        """
+        text = re.sub(r'(?<!\w)__(?!\s)(.+?)(?<!\s)__(?!\w)', r'\1', text)
+        return re.sub(r'(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)', r'\1', text)
+
     def _check_accelerators(self, filepath: str, line: int, source: str, translation: str, result: LintResult):
         """Check keyboard accelerator consistency."""
         # Strip HTML entities before checking — &amp; is not an accelerator
-        source_clean = self._strip_html_entities(source)
-        trans_clean = self._strip_html_entities(translation)
+        source_clean = self._strip_markdown_italics(self._strip_html_entities(source))
+        trans_clean = self._strip_markdown_italics(self._strip_html_entities(translation))
         source_accels = [match.group(1) or match.group(2)
                          for match in self.ACCELERATOR_PATTERN.finditer(source_clean)]
         trans_accels = [match.group(1) or match.group(2)
@@ -2965,6 +2976,12 @@ class L10nLinter:
 
     def _detect_domain_from_content(self, source_text: str) -> str:
         """Detect domain from source text content."""
+        # A long description can mention several fields incidentally. Applying
+        # a domain-wide glossary to the entire paragraph then creates false
+        # positives (for example, musical "movement" rules on astronomical
+        # motion). Keep these lexical heuristics for short UI strings only.
+        if len(source_text) > 500:
+            return ''
         source_lower = source_text.lower()
         
         # Music domain keywords. “Staff” is commonly a personnel word, so
@@ -3008,7 +3025,6 @@ class L10nLinter:
         
         # Swedish terminology rules
         terminology_rules = {
-            'redaktör': ('redigerare', 'editor in software context'),
             'otydlig': ('luddig', 'fuzzy translation term'),
             'öppen källa': ('öppen källkod', 'open source'),
             'repostera': ('skicka om', 'repost is not a Swedish word'),
@@ -3108,6 +3124,23 @@ class L10nLinter:
             ))
         
         translation_lower = translation.lower()
+        # "Editor" can describe a person's profession (for example, a poet
+        # and magazine editor) as well as a software tool. Only flag
+        # "redaktör" when the source explicitly points to an editing tool.
+        editor_context = source + ' ' + getattr(self, '_message_context', '')
+        software_editor = re.search(
+            r'\b(?:text|image|code|file|document|configuration|translation|html|xml|video|audio|map|graphic)\s+(?:file\s+)?editor\b'
+            r'|\beditor\s+(?:window|panel|dialog|toolbar|field|for)\b',
+            editor_context, re.IGNORECASE)
+        if software_editor and 'redaktör' in translation_lower:
+            result.add(LintIssue(
+                file=filepath,
+                line=line,
+                severity=Severity.WARNING,
+                rule="terminology",
+                message=_("Swedish terminology: prefer 'redigerare' over 'redaktör' (editor in software context)"),
+                context=translation[:80]
+            ))
         for wrong_term, (correct_term, context_note) in terminology_rules.items():
             if wrong_term in translation_lower:
                 result.add(LintIssue(

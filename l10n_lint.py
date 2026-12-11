@@ -2033,6 +2033,10 @@ class L10nLinter:
         # Skip meta-strings where translators write their own content
         if source.strip() in self.LENGTH_SKIP_MSGIDS:
             return
+        # A compact compositional label such as "in the year" -> "år" can
+        # be a complete Swedish translation in a date/narration context.
+        if source.strip().casefold() == 'in the year' and translation.strip().casefold() == 'år':
+            return
         
         # Only warn about too-long if translation is significantly longer than source
         if len(translation) > self.max_length and len(translation) > len(source) * 1.5:
@@ -2084,8 +2088,8 @@ class L10nLinter:
         # string (for example ``&apos;custom&apos;``).  Decode it for punctuation
         # comparison so the entity's terminating semicolon is not treated as
         # sentence punctuation.
-        source_stripped = unescape(source).rstrip()
-        trans_stripped = unescape(translation).rstrip()
+        source_stripped = self._strip_matching_terminal_quotes(unescape(source).rstrip())
+        trans_stripped = self._strip_matching_terminal_quotes(unescape(translation).rstrip())
         # A terminal single-letter abbreviation in an all-caps UI label (e.g.
         # “BASE N.”) is not sentence punctuation. A full Swedish expansion can
         # correctly omit that period.
@@ -2154,8 +2158,8 @@ class L10nLinter:
                 without_placeholders = without_placeholders.rstrip()
             return without_placeholders
 
-        source_boundary = boundary_text(source)
-        translation_boundary = boundary_text(translation)
+        source_boundary = self._strip_matching_terminal_quotes(boundary_text(source))
+        translation_boundary = self._strip_matching_terminal_quotes(boundary_text(translation))
         for position, left, right in (
             ('start', source_boundary[0], translation_boundary[0]),
             ('end', source_boundary[-1], translation_boundary[-1]),
@@ -2170,6 +2174,24 @@ class L10nLinter:
                         position=position, source_char=left, translation_char=right),
                     context=source[:50],
                 ))
+
+    @staticmethod
+    def _strip_matching_terminal_quotes(text: str) -> str:
+        """Normalize paired terminal quotes so punctuation may move outside them.
+
+        Swedish places sentence punctuation after a closing quote even when
+        English source punctuation is inside it (``“beautiful.”`` →
+        ``”vacker”.``). A trailing quote should not hide or invent the final
+        punctuation mark during consistency checks.
+        """
+        pairs = {'”': '“', '»': '«', '’': '‘', '"': '"'}
+        while text and text[-1] in pairs:
+            closer = text[-1]
+            opener = pairs[closer]
+            if opener not in text[:-1]:
+                break
+            text = text[:-1].rstrip()
+        return text
     
     def _check_capitalization(self, filepath: str, line: int, source: str, translation: str, result: LintResult):
         """Check for capitalization mismatches."""

@@ -159,6 +159,10 @@ def test_datetime_format_token_case_does_not_trigger_capitalization():
     result = lint('MM/dd/yy hh:mm:ss AP', 'dd/MM/yy HH:mm:ss', checks=('inconsistent-capitalization',))
     assert not result.issues
 
+def test_contextual_year_label_is_not_suspiciously_short():
+    result = lint('in the year', 'år', 'object narration', checks=('suspicious-length',))
+    assert not result.issues
+
 def test_leading_runtime_placeholder_does_not_trigger_capitalization():
     result = lint('Down %{change} from %{value}', '%{change} lägre än %{value}', checks=('inconsistent-capitalization',))
     assert not result.issues
@@ -316,6 +320,12 @@ def test_end_stop_inside_matching_markup_is_preserved():
 def test_end_stop_inside_source_quotes_matches_swedish_punctuation_outside_quote():
     result = lint('Indonesian word for “beautiful.”',
                   'Indonesiska för ”vacker”.', checks=('end-stop-mismatch',))
+    assert not result.issues
+
+
+def test_punctuation_checks_allow_swedish_period_outside_source_quote():
+    result = lint('Indonesian word for “beautiful.”',
+                  'Indonesiskt ord för ”vacker”.', checks=('punctuation',))
     assert not result.issues
 
 

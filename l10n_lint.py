@@ -3034,7 +3034,13 @@ class L10nLinter:
                     break
 
     def _check_newline_mismatch(self, filepath: str, line: int, source: str, translation: str, result: LintResult):
-        """Check that the number of newlines matches between source and translation."""
+        """Check meaningful newline parity, ignoring XLIFF flow-text wrapping."""
+        # XLIFF normal-flow text collapses XML line wrapping to spaces. Explicit
+        # ``xml:space=preserve`` and preformatted blocks retain significant newlines.
+        if (getattr(self, '_is_xliff', False)
+                and not getattr(self, '_preserve_space', False)
+                and not re.search(r'<\s*(?:pre|textarea)\b', source, re.IGNORECASE)):
+            return
         source_newlines = source.count('\n')
         trans_newlines = translation.count('\n')
         if source_newlines != trans_newlines:

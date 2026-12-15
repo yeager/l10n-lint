@@ -577,6 +577,7 @@ class XLIFFParser:
     """Parse translatable units from XLIFF 1.2 and 2.x documents."""
 
     _INLINE_CODES = frozenset({'ph', 'x', 'bx', 'ex', 'bpt', 'ept', 'it', 'sc', 'ec', 'cp'})
+    _XML_SPACE = '{http://www.w3.org/XML/1998/namespace}space'
 
     def __init__(self, content: str, filename: str = '<unknown>'):
         self.content = content
@@ -615,6 +616,12 @@ class XLIFFParser:
 
         visit(element)
         return ''.join(parts)
+
+    @classmethod
+    def _preserves_space(cls, *elements):
+        """Whether an XLIFF source inherits ``xml:space=preserve``."""
+        return any(element is not None and element.get(cls._XML_SPACE) == 'preserve'
+                   for element in elements)
 
     def _parse(self):
         import xml.etree.ElementTree as ET
@@ -671,6 +678,7 @@ class XLIFFParser:
                     '_language': language, 'source': self._text(source),
                     'translation': self._text(target),
                     '_translations': [self._text(target)], '_type': unit.get('state', ''),
+                    '_preserve_space': self._preserves_space(root, file_element, unit, source),
                 })
 
     def _parse_2(self, root):
@@ -697,6 +705,7 @@ class XLIFFParser:
                     '_context': context, '_line': line, '_language': language,
                     'source': self._text(source), 'translation': self._text(target),
                     '_translations': [self._text(target)], '_type': segment.get('state', ''),
+                    '_preserve_space': self._preserves_space(root, unit, segment, source),
                 })
 
 
@@ -1869,6 +1878,7 @@ class L10nLinter:
         self.po_parser = None
         self.consistency_map = {}
         self._format_flags = set()
+        self._is_xliff = isinstance(parser, XLIFFParser)
         default_language = self.config.get('language') or parser.language
         for entry in parser.entries:
             source = entry['source']
@@ -1891,6 +1901,7 @@ class L10nLinter:
             result.entries_checked += 1
             self._current_lang = self.config.get('language') or entry.get('_language') or default_language
             self._message_context = entry.get('_context', '')
+            self._preserve_space = entry.get('_preserve_space', False)
             line = entry['_line']
             previous_source_is_key = getattr(self, '_source_is_key', False)
             self._source_is_key = entry.get('_source_is_key', False)
@@ -2369,6 +2380,15 @@ class L10nLinter:
         # the same line structure and must not be treated as a missing escape.
         source = source.replace('\r\n', '\n')
         translation = translation.replace('\r\n', '\n')
+        # XLIFF UI prose is often line-wrapped in XML for readability. In
+        # normal flow text, those source newlines collapse to spaces when
+        # rendered. Only enforce newline parity when XLIFF explicitly marks
+        # whitespace as preserved or the text is preformatted.
+        if (getattr(self, '_is_xliff', False)
+                and not getattr(self, '_preserve_space', False)
+                and not re.search(r'<\s*(?:pre|textarea)\b', source, re.IGNORECASE)):
+            source = source.replace('\n', ' ')
+            translation = translation.replace('\n', ' ')
         # Count actual escape characters (after unescape has been applied)
         escape_chars = {'\n': '\\n', '\t': '\\t', '\r': '\\r'}
         

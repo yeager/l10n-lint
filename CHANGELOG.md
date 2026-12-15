@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- Treat a target-language full stop added to a source fragment as an informational punctuation difference, and recognize `dokument` as unchanged in Swedish singular and plural.
 - Ignore Markdown headings and HTML table cell boundaries in duplicate-word checks, and strip HTML entities from cross-line duplicate checks.
 - Ignore Markdown pipe-table rows alongside headings and HTML table cells when detecting adjacent duplicate words.
 

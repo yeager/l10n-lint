@@ -3762,7 +3762,11 @@ class L10nLinter:
             result.add(LintIssue(
                 file=filepath,
                 line=line,
-                severity=Severity.WARNING,
+                # Swedish often benefits from a full stop when the source
+                # presents a complete sentence as a UI fragment. Preserve a
+                # visible review signal without treating target-language
+                # punctuation as a defect by itself.
+                severity=Severity.INFO,
                 rule="end-stop-mismatch",
                 message=_("Translation ends with period but source does not"),
                 context=source[:50]
@@ -3983,10 +3987,10 @@ class L10nLinter:
                 return
             # A few common Swedish nouns retain the same spelling in singular
             # and plural: "1 byte"/"2 byte", "ett träd"/"flera träd",
-            # "ett resultat"/"flera resultat", and "ett objekt"/"flera
-            # objekt".  Do not make those
+            # "ett dokument"/"flera dokument", "ett resultat"/"flera
+            # resultat", and "ett objekt"/"flera objekt". Do not make those
             # grammatically valid forms look suspicious.
-            if re.search(r'\b(?:byte|träd|resultat|objekt|projekt|användare|underhållare|organisationsägare|klassificerare|tecken|ord|förslag|fel|tillägg|översättare|[\wåäö]*språk)\b', msgstr_values[0], re.IGNORECASE):
+            if re.search(r'\b(?:byte|träd|dokument|resultat|objekt|projekt|användare|underhållare|organisationsägare|klassificerare|tecken|ord|förslag|fel|tillägg|översättare|[\wåäö]*språk)\b', msgstr_values[0], re.IGNORECASE):
                 return
             # Exception: if source plural/singular are also identical
             if msgid != msgid_plural:

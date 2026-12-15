@@ -1752,7 +1752,10 @@ class L10nLinter:
         for pattern, rule, message in checks:
             matches = re.finditer(pattern, style_text)
             if rule == 'large-number-grouping':
-                matches = (match for match in matches if not any(
+                # Preserve dotted numeric identifiers (for example LDAP OIDs)
+                # when the exact digit sequence is unchanged from the source.
+                source_dotted_numbers = set(re.findall(r'\b\d{1,3}(?:\.\d{3})+\b', source))
+                matches = (match for match in matches if match.group(0) not in source_dotted_numbers and not any(
                     start <= match.start() and match.end() <= end
                     for start, end in ipv4_spans + url_spans + isbn_spans + bibliography_line_spans
                 ))
@@ -2911,7 +2914,9 @@ class L10nLinter:
         oauth_2_0 = re.search(r'\bOAuth\s+(2\.0)\b', translation, re.IGNORECASE)
         
         # Get decimals from source too
-        source_decimals = set(decimal_pattern.findall(source))
+        # Preserve dotted numeric versions even when a suffix such as ``+`` means
+        # they do not fit the prose-decimal boundary pattern (for example TLS 1.3+).
+        source_decimals = set(re.findall(r'\d+\.\d+', source))
         
         for num in trans_decimals:
             # Periods between groups of three digits are sometimes used as a

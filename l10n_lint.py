@@ -2198,11 +2198,10 @@ class L10nLinter:
         ``”vacker”.``). A trailing quote should not hide or invent the final
         punctuation mark during consistency checks.
         """
-        pairs = {'”': '“', '»': '«', '’': '‘', '"': '"'}
+        pairs = {'”': ('“', '”'), '»': ('«',), '’': ('‘', '’'), '"': ('"',)}
         while text and text[-1] in pairs:
             closer = text[-1]
-            opener = pairs[closer]
-            if opener not in text[:-1]:
+            if not any(opener in text[:-1] for opener in pairs[closer]):
                 break
             text = text[:-1].rstrip()
         return text
@@ -3467,7 +3466,6 @@ class L10nLinter:
         # and format tokens.
         source_words = {source_word.lower() for source_word in re.findall(r'\b\w+\b', source)}
         triple_consonant_exceptions = {
-            'fjärrresurs', 'fjärrresurser', 'fjärrresursen', 'fjärrresurserna',
             # Verified compounds from the hardware and building-services
             # terminology used in Stellarium's planetary-feature descriptions.
             'dörrregel', 'dörrregeln', 'dörrregelns', 'dörrreglar',
@@ -3476,8 +3474,8 @@ class L10nLinter:
         for word in re.findall(r'\b[a-zåäö]+\b', clean, re.IGNORECASE):
             if not re.search(r'([bcdfghjklmnpqrstvwxz])\1{2,}', word, re.IGNORECASE):
                 continue
-            # Keep the reviewed fjärrresurs family; the generic boundary
-            # heuristic otherwise mistakes its established spelling for a typo.
+            # Retain compounds where simplifying would obscure the intended
+            # reading, such as a door bolt versus a door frame.
             if word.lower() in triple_consonant_exceptions:
                 continue
             # Unchanged source tokens (IEEE, PPP, pppd, III, www) are

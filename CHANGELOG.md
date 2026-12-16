@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Recognize numeric Java MessageFormat `choice` placeholders in placeholder checks.
+
 - Apply XLIFF flow-text line-wrapping rules consistently in newline parity warnings.
 - Preserve source-matched dotted numeric identifiers in Swedish number checks (for example TLS versions and LDAP OIDs).
 - Ignore XLIFF flow-text line wrapping in newline parity checks unless `xml:space="preserve"` is set or content is preformatted.

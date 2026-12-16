@@ -1730,7 +1730,7 @@ class L10nLinter:
         # identifier so its suffix cannot be mistaken for a number range.
         standard_identifier_spans = [
             match.span() for match in re.finditer(
-                r'\b(?:IEC|ISO)\s+\d+(?:-\d+)+\b',
+                r'\b(?:(?:IEC|ISO)\s+\d+(?:-\d+)+|ETSI\s+TS\s+\d+\s+\d+(?:-\d+)+)\b',
                 style_text, re.IGNORECASE
             )
         ]
@@ -4145,7 +4145,14 @@ class L10nLinter:
         source_urls = urls(source)
         trans_urls = urls(translation)
 
-        missing_urls = source_urls - trans_urls
+        def localized_example_domain(url: str) -> str:
+            """Allow the project-approved Swedish replacement for example.com."""
+            return re.sub(r'(?<=://)example\\.com(?=[:/]|$)', 'exempel.se', url, flags=re.IGNORECASE)
+
+        missing_urls = {
+            url for url in source_urls
+            if url not in trans_urls and localized_example_domain(url) not in trans_urls
+        }
         if missing_urls:
             result.add(LintIssue(
                 file=filepath,

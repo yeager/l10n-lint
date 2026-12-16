@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Accept the approved `example.com` to `exempel.se` substitution and preserve ETSI technical identifiers such as `TS 119 472-3` in number typography checks.
+
 - Recognize numeric Java MessageFormat `choice` placeholders in placeholder checks.
 
 - Apply XLIFF flow-text line-wrapping rules consistently in newline parity warnings.

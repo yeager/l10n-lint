@@ -191,6 +191,12 @@ before `|` is metadata and must not be translated or retained in visible text.
 Meaning, address, register and context-sensitive terminology always need manual
 review.
 
+Terminal punctuation is checked against the source: the kind and presence of a
+final mark (`.`, `!`, `?`, `:`, `;` or an ellipsis) must match. Three dots and
+the single ellipsis character are treated as equivalent; recognized
+abbreviations and punctuation placed inside or outside paired quotes are
+handled as exceptions.
+
 ## Checks and rule selection
 
 Use `l10n-lint --list-rules` for every diagnostic ID, default severity and language

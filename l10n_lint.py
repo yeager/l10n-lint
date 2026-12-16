@@ -1730,7 +1730,7 @@ class L10nLinter:
         # identifier so its suffix cannot be mistaken for a number range.
         standard_identifier_spans = [
             match.span() for match in re.finditer(
-                r'\b(?:IEC|ISO)\s+\d+(?:-\d+)+\b',
+                r'\b(?:(?:IEC|ISO)\s+\d+(?:-\d+)+|ETSI\s+TS\s+\d+\s+\d+(?:-\d+)+)\b',
                 style_text, re.IGNORECASE
             )
         ]
@@ -2118,27 +2118,34 @@ class L10nLinter:
            (source_stripped.endswith('\u2026') and trans_stripped.endswith('...')):
             return
         
-        # Check ending punctuation
-        end_punct = '.!?:;'
-        source_end = source_stripped[-1] if source_stripped else ''
-        trans_end = trans_stripped[-1] if trans_stripped else ''
-        
-        if source_end in end_punct and trans_end not in end_punct:
+        # Compare the terminal punctuation itself, not just whether either
+        # string happens to end in some punctuation.  A source question mark
+        # changed to a period (or an added ellipsis) can change the intent of
+        # a UI string just as much as a missing full stop.
+        trailing_tags = re.compile(r'(?:</[A-Za-z][A-Za-z0-9:_-]*>\s*)+$')
+
+        def terminal_punctuation(text: str) -> str:
+            text = trailing_tags.sub('', text).rstrip()
+            text = self._strip_matching_terminal_quotes(text)
+            match = re.search(r'(?:\.{2,}|[.!?:;…]+)$', text)
+            if not match:
+                return ''
+            punctuation = match.group(0)
+            # A three-dot ellipsis and the single U+2026 character are
+            # typographic variants of the same terminal mark.
+            return '…' if punctuation in ('...', '…') else punctuation
+
+        source_end = terminal_punctuation(source_stripped)
+        trans_end = terminal_punctuation(trans_stripped)
+
+        if source_end != trans_end:
             result.add(LintIssue(
                 file=filepath,
                 line=line,
                 severity=Severity.WARNING,
                 rule="inconsistent-punctuation",
-                message=_("Missing ending punctuation (source ends with '{char}')").format(char=source_end),
-                context=source[:50]
-            ))
-        elif source_end not in end_punct and trans_end in end_punct:
-            result.add(LintIssue(
-                file=filepath,
-                line=line,
-                severity=Severity.INFO,
-                rule="inconsistent-punctuation",
-                message=_("Extra ending punctuation (source has none)"),
+                message=_("Terminal punctuation differs (source {source!r}, translation {translation!r})").format(
+                    source=source_end, translation=trans_end),
                 context=source[:50]
             ))
 
@@ -4140,10 +4147,17 @@ class L10nLinter:
             # and target. Swedish typography commonly uses curly quotes.
             return {url.rstrip('.,;:!?)]}\"”’»') for url in re.findall(url_pattern, text)}
 
+        def localized_example_domain(url: str) -> str:
+            """Allow the project-approved Swedish replacement for example.com."""
+            return re.sub(r'(?<=://)example\.com(?=[:/]|$)', 'exempel.se', url, flags=re.IGNORECASE)
+
         source_urls = urls(source)
         trans_urls = urls(translation)
 
-        missing_urls = source_urls - trans_urls
+        missing_urls = {
+            url for url in source_urls
+            if url not in trans_urls and localized_example_domain(url) not in trans_urls
+        }
         if missing_urls:
             result.add(LintIssue(
                 file=filepath,

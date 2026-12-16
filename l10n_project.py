@@ -30,7 +30,10 @@ REST_MATH = re.compile(
     r'|(?<![`\\])`(?:\\.|[^`])+`:math:(?!\w)')
 REST_LITERAL = re.compile(r'(?<![`\\])``([^`]+)``(?!`)')
 TEXINFO_BRACE = re.compile(r'@[A-Za-z][A-Za-z0-9_-]*\{[^{}]*\}')
-ICU_START = re.compile(r'\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(plural|select|selectordinal)\s*,')
+ICU_START = re.compile(
+    r'\{\s*((?:[A-Za-z_][A-Za-z0-9_]*)|(?:\d+))\s*,\s*'
+    r'(plural|select|selectordinal|choice)\s*,'
+)
 
 
 def _icu_ranges(text):
@@ -48,7 +51,7 @@ def _icu_ranges(text):
 
 
 def icu_signature(text):
-    """Return the variables consumed by valid ICU plural/select expressions."""
+    """Return the variables consumed by ICU plural/select/choice expressions."""
     return sorted(Counter(variable for _, _, variable in _icu_ranges(text)).items())
 
 

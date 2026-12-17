@@ -3739,37 +3739,39 @@ class L10nLinter:
             ))
 
     def _check_end_stop_mismatch(self, filepath: str, line: int, source: str, translation: str, result: LintResult):
-        """Check that source and translation match end punctuation."""
+        """Check that source and translation match terminal punctuation."""
         if not source or not translation:
             return
-        
-        # Ignore very short strings
-        if len(source.strip()) <= 4:
+
+        # Decode entities so the semicolon in a final ``&apos;`` or ``&#39;``
+        # is not mistaken for sentence punctuation.
+        source_clean = unescape(source.strip())
+        trans_clean = unescape(translation.strip())
+        # A few conventional short confirmations are labels rather than
+        # sentences; retain the historical exemption for ``OK.``.
+        if source_clean.casefold() == 'ok.':
             return
-        
-        source_clean = source.strip()
-        trans_clean = translation.strip()
+
         # A terminal full stop inside matching markup is still terminal
         # punctuation, e.g. <em>Sentence.</em>.
         trailing_tags = re.compile(r'(?:</[A-Za-z][A-Za-z0-9:_-]*>\s*)+$')
         closing_quotes = '"\'”’»›'
         source_punctuation = trailing_tags.sub('', source_clean).rstrip().rstrip(closing_quotes).rstrip()
         trans_punctuation = trailing_tags.sub('', trans_clean).rstrip().rstrip(closing_quotes).rstrip()
-        
+
         # A terminal single-letter abbreviation in an all-caps UI label (e.g.
         # “BASE N.”) is not sentence punctuation. A full Swedish expansion can
         # correctly omit that period.
         if source_clean.isupper() and re.search(r'\s[A-Z]\.$', source_clean):
             return
 
-        # Skip if source contains common abbreviations  
-        abbrev_patterns = [r'\b(Mr|Mrs|Ms|Dr|Prof|etc|vs|e\.g|i\.e)\.']
+        # Ignore a final period that belongs to a common abbreviation. An
+        # abbreviation earlier in the sentence must not hide a mismatch at
+        # the actual end of the string.
+        abbrev_patterns = [r'\b(?:Mr|Mrs|Ms|Dr|Prof|etc|vs|e\.g|i\.e)\.$']
         for pattern in abbrev_patterns:
-            if re.search(pattern, source_clean, re.IGNORECASE):
+            if re.search(pattern, source_punctuation, re.IGNORECASE):
                 return
-        
-        source_ends_dot = source_punctuation.endswith('.')
-        trans_ends_dot = trans_punctuation.endswith('.')
 
         # Narrow headings sometimes need a standard Swedish abbreviation to
         # fit a fixed-width terminal column.  The final period belongs to the
@@ -3777,34 +3779,33 @@ class L10nLinter:
         swedish_column_abbreviations = frozenset({'Inloggn.'})
         if trans_punctuation in swedish_column_abbreviations or re.search(r'\b\d+\s+[A-Z]\.[A-Z]\.$', trans_punctuation):
             return
-        
-        # Allow "..." → "…" mapping
-        source_ends_ellipsis = source_punctuation.endswith('...')
-        trans_ends_ellipsis = trans_punctuation.endswith('…') or trans_punctuation.endswith('...')
-        
-        if source_ends_ellipsis and trans_ends_ellipsis:
-            return  # Both have ellipsis - OK
-        
-        if source_ends_dot and not trans_ends_dot:
+
+        def terminal_mark(value: str) -> str:
+            match = re.search(r'(\.\.\.|[.!?:;,…])$', value)
+            if not match:
+                return ''
+            mark = match.group(1)
+            return '…' if mark == '...' else mark
+
+        source_mark = terminal_mark(source_punctuation)
+        trans_mark = terminal_mark(trans_punctuation)
+        if source_mark == trans_mark:
+            return
+        # Three ASCII dots and the typographic ellipsis are interchangeable.
+        # (Both are normalized above.)
+        if source_mark == '…' and trans_mark == '…':
+            return
+
+        if source_mark or trans_mark:
             result.add(LintIssue(
                 file=filepath,
                 line=line,
                 severity=Severity.WARNING,
                 rule="end-stop-mismatch",
-                message=_("Source ends with period but translation does not"),
-                context=source[:50]
-            ))
-        elif trans_ends_dot and not source_ends_dot and not source_ends_ellipsis:
-            result.add(LintIssue(
-                file=filepath,
-                line=line,
-                # Swedish often benefits from a full stop when the source
-                # presents a complete sentence as a UI fragment. Preserve a
-                # visible review signal without treating target-language
-                # punctuation as a defect by itself.
-                severity=Severity.INFO,
-                rule="end-stop-mismatch",
-                message=_("Translation ends with period but source does not"),
+                message=_("Terminal punctuation differs (source '{source}', translation '{translation}')").format(
+                    source=source_mark or _("none"),
+                    translation=trans_mark or _("none"),
+                ),
                 context=source[:50]
             ))
 

@@ -50,9 +50,19 @@ def test_end_stop_mismatch():
         # (source, translation, should_trigger)
         ("Save the document.", "Spara dokumentet", True),  # Missing period
         ("Close window", "Stäng fönster.", True),  # Extra period
-        ("OK.", "OK", False),  # Short string ignored
-        ("Contact Mr. Johnson for details.", "Kontakta Mr. Johnson för detaljer", False),  # Abbreviation
+        ("Are you sure?", "Är du säker.", True),  # Punctuation kind differs
+        ("Stop!", "Stopp?", True),  # Exclamation and question differ
+        ("Name:", "Namn", True),  # Missing colon
+        ("Name", "Namn;", True),  # Extra semicolon
+        ("A,", "En", True),  # Missing comma at a clause boundary
+        ("OK.", "OK", False),  # Conventional short confirmation
+        ("Contact Mr. Johnson for details.", "Kontakta herr Johnson för detaljer", True),  # Internal abbreviation does not exempt final stop
+        ("Dr.", "Doktor", False),  # Terminal abbreviation expanded in translation
+        ("See Mr. Johnson.", "Se herr Johnson", True),  # Earlier abbreviation must not hide a missing stop
+        ("Use &apos;", "Använd ’", False),  # Entity semicolon is not terminal punctuation
         ("Loading...", "Laddar…", False),  # Ellipsis mapping allowed
+        ("Loading…", "Laddar...", False),  # Reverse ellipsis mapping allowed
+        ("Wait...", "Vänta.", True),  # Ellipsis is not a full stop
         ("Login", "Inloggn.", False),  # Swedish fixed-width column abbreviation
         ("Save file.", "Spara fil.", False),  # Both have period
     ]

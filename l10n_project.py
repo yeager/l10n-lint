@@ -125,7 +125,13 @@ def _unambiguous_printf(match, text, *, allow_suffix=False):
     while previous >= 0 and text[previous].isspace():
         previous -= 1
     if previous >= 0 and text[previous].isdigit():
-        return False
+        # A digit at the end of an alphanumeric token is not a numeric
+        # percentage. For example, ``md5 %s`` contains a printf placeholder;
+        # treating the 5 in ``md5`` as a percentage silently drops that
+        # source argument and creates a false placeholder mismatch.
+        preceding_token = re.search(r'[\w.-]+$', text[:match.start()].rstrip())
+        if not (preceding_token and any(char.isalpha() for char in preceding_token.group())):
+            return False
     return True
 
 

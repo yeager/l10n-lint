@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- Avoid treating placeholders after alphanumeric identifiers such as `md5` as prose percentages.
 - Accept the approved `example.com` to `exempel.se` substitution and preserve ETSI technical identifiers such as `TS 119 472-3` in number typography checks.
 
 - Recognize numeric Java MessageFormat `choice` placeholders in placeholder checks.

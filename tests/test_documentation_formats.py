@@ -80,6 +80,13 @@ def test_prose_does_not_shift_real_printf_argument_numbers():
     assert not issues('At 10% coverage, %s needs %d files', 'Vid 10 % täckning behöver %1$s %2$d filer')
 
 
+def test_printf_placeholder_after_alphanumeric_number_is_not_mistaken_for_percent():
+    assert not issues(
+        'Invalid file. Expected md5 %s, got %s.',
+        'Ogiltig fil. Förväntad MD5-kontrollsumma: %s. Erhållen: %s.',
+    )
+
+
 @pytest.mark.parametrize('formula', MATH_CASES)
 @pytest.mark.parametrize('flags', ['', 'python-brace-format'])
 def test_math_roles_are_not_python_format_fields(formula, flags):

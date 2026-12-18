@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- Skip length and boundary-punctuation comparisons for iD synonym-field instruction placeholders; their source is editor guidance, not user-facing text.
 - Avoid treating placeholders after alphanumeric identifiers such as `md5` as prose percentages.
 - Accept the approved `example.com` to `exempel.se` substitution and preserve ETSI technical identifiers such as `TS 119 472-3` in number typography checks.
 

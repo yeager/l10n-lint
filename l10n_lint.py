@@ -2042,8 +2042,22 @@ class L10nLinter:
         'translation-credits', 'translation_credits',
     ])
 
+    @staticmethod
+    def _is_synonym_instruction(source: str) -> bool:
+        """Return true for iD's instruction text used as a synonym-field source."""
+        return bool(re.fullmatch(
+            r'<translate with synonyms or related terms for .+, separated by commas>',
+            source.strip(),
+            flags=re.IGNORECASE,
+        ))
+
     def _check_length(self, filepath: str, line: int, source: str, translation: str, result: LintResult):
         """Check for length issues."""
+        # iD uses this instruction as the source for fields that accept a
+        # comma-separated list of translated synonyms. Its length is not
+        # comparable to the target, which contains only the chosen terms.
+        if self._is_synonym_instruction(source):
+            return
         # Skip meta-strings where translators write their own content
         if source.strip() in self.LENGTH_SKIP_MSGIDS:
             return
@@ -2095,6 +2109,10 @@ class L10nLinter:
     def _check_punctuation(self, filepath: str, line: int, source: str, translation: str, result: LintResult):
         """Check for punctuation mismatches."""
         if not source or not translation:
+            return
+        # This is an instruction placeholder, not display text. A synonym
+        # list is expected to omit its angle brackets and trailing period.
+        if self._is_synonym_instruction(source):
             return
         
         # Treat '...' and '…' (U+2026) as equivalent

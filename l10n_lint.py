@@ -2667,6 +2667,12 @@ class L10nLinter:
             )
         translation_for_repeat = prose_lines(translation_for_repeat)
         source_for_repeat = prose_lines(source_for_repeat)
+        # Slash-separated abbreviations such as I/O contain separate tokens.
+        # In a phrase like "i I/O-graf" the first acronym token falsely looks
+        # like a duplicated Swedish preposition.
+        slash_abbreviation = r'\b[\w]+(?:/[\w]+)+\b'
+        translation_for_repeat = re.sub(slash_abbreviation, ' ', translation_for_repeat)
+        source_for_repeat = re.sub(slash_abbreviation, ' ', source_for_repeat)
         translation_for_repeat = re.sub(r'\bär det det\b', 'är det', translation_for_repeat, flags=re.IGNORECASE)
         words = re.findall(r'\b(\w+)\s+\1\b', translation_for_repeat, re.IGNORECASE)
         source_words = re.findall(r'\b(\w+)\s+\1\b', source_for_repeat, re.IGNORECASE)

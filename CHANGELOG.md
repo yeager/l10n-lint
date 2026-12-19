@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- Recognize Qt positional arguments followed by abbreviated duration units such as `%1d` and `%1s`, including the spaced Swedish forms `%1 d` and `%1 s`; keep explicit C format flags strict.
+- Preserve URLs in `[[URL| label]]` links when the source includes a space after the separator, and avoid treating a quoted dialog-title question mark as sentence-final when the UI noun follows it in the source.
+- Accept identical Swedish plural forms for `klipp`, as the noun is invariant in singular and plural.
 - Skip length and boundary-punctuation comparisons for iD synonym-field instruction placeholders; their source is editor guidance, not user-facing text.
 - Avoid treating placeholders after alphanumeric identifiers such as `md5` as prose percentages.
 - Accept the approved `example.com` to `exempel.se` substitution and preserve ETSI technical identifiers such as `TS 119 472-3` in number typography checks.

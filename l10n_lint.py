@@ -1990,6 +1990,16 @@ class L10nLinter:
             target_qt_suffixes = Counter(qt_suffix.findall(translation))
             if source_qt_suffixes and source_qt_suffixes == target_qt_suffixes:
                 kinds = ['qt']
+            # In Qt, a positional argument may be followed directly by an
+            # abbreviated duration unit (``%1d`` / ``%1s``). A translator may
+            # insert a separating space (``%1 d`` / ``%1 s``); that makes the
+            # source look like a printf conversion to automatic detection.
+            # Treat this narrow, source/target-matched unit pattern as Qt. The
+            # explicit c-format flag above still takes precedence.
+            qt_duration_source = Counter(re.findall(r'%(L?[1-9]\d?)([dhms])(?=\W|$)', source))
+            qt_duration_target = Counter(re.findall(r'%(L?[1-9]\d?)\s+([dhms])(?=\W|$)', translation))
+            if qt_duration_source and qt_duration_source == qt_duration_target:
+                kinds = ['qt']
             # A lone braced UI label such as ``{All}`` is common in font and
             # layout tools. Without an explicit python-brace-format flag it
             # is literal notation, not a runtime placeholder. Keep automatic
@@ -2119,6 +2129,13 @@ class L10nLinter:
                 context=source[:50]
             ))
     
+    @staticmethod
+    def _quoted_terminal_question_is_title(source: str, translation: str) -> bool:
+        """Allow a quoted question title at the end of a translated UI label."""
+        source_title = re.search(r"['‘“”\"]([^'’”\"]*[?!…])['’”\"]\s+\w", source)
+        target_title = re.search(r"['‘“”\"]([^'’”\"]*[?!…])['’”\"]\s*$", translation)
+        return bool(source_title and target_title and source_title.group(1)[-1] == target_title.group(1)[-1])
+
     def _check_punctuation(self, filepath: str, line: int, source: str, translation: str, result: LintResult):
         """Check for punctuation mismatches."""
         if not source or not translation:
@@ -2168,6 +2185,8 @@ class L10nLinter:
 
         source_end = terminal_punctuation(source_stripped)
         trans_end = terminal_punctuation(trans_stripped)
+        if not source_end and trans_end in {'?', '!', '…'} and self._quoted_terminal_question_is_title(source, translation):
+            trans_end = ''
 
         if source_end != trans_end:
             result.add(LintIssue(
@@ -3820,6 +3839,8 @@ class L10nLinter:
 
         source_mark = terminal_mark(source_punctuation)
         trans_mark = terminal_mark(trans_punctuation)
+        if not source_mark and trans_mark in {'?', '!', '…'} and self._quoted_terminal_question_is_title(source, translation):
+            trans_mark = ''
         if source_mark == trans_mark:
             return
         # Three ASCII dots and the typographic ellipsis are interchangeable.
@@ -4058,7 +4079,7 @@ class L10nLinter:
             # "ett dokument"/"flera dokument", "ett resultat"/"flera
             # resultat", and "ett objekt"/"flera objekt". Do not make those
             # grammatically valid forms look suspicious.
-            if re.search(r'\b(?:byte|träd|dokument|resultat|objekt|projekt|användare|underhållare|organisationsägare|klassificerare|tecken|ord|förslag|fel|tillägg|översättare|[\wåäö]*språk)\b', msgstr_values[0], re.IGNORECASE):
+            if re.search(r'\b(?:byte|klipp|träd|dokument|resultat|objekt|projekt|användare|underhållare|organisationsägare|klassificerare|tecken|ord|förslag|fel|tillägg|översättare|[\wåäö]*språk)\b', msgstr_values[0], re.IGNORECASE):
                 return
             # Exception: if source plural/singular are also identical
             if msgid != msgid_plural:
@@ -4171,7 +4192,7 @@ class L10nLinter:
         # Stop at a Markdown link's closing parenthesis. Some source strings
         # omit a space after the link (``](https://example.test)Page``); the
         # suffix is adjacent prose, not part of the URL.
-        url_pattern = r'https?://[^\s<>"\')]*'
+        url_pattern = r'https?://[^\s<>"\')|]*'
 
         def urls(text: str) -> set[str]:
             # Sentence punctuation is not normally part of a URL. Treat a

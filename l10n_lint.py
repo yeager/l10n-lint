@@ -1707,6 +1707,16 @@ class L10nLinter:
         character_range_spans = [
             match.span() for match in re.finditer(r'\b[A-Za-z0-9]-[A-Za-z0-9]\b', style_text)
         ]
+        # Preserve source-matched arithmetic expressions (for example
+        # ``248-236=?``); their minus signs are operators, not range dashes.
+        math_expression_pattern = r'\b\d+(?:[ \t]*[-+*/][ \t]*\d+)+[ \t]*=[ \t]*(?:\d+|\?)'
+        source_math_expressions = {
+            match.group(0) for match in re.finditer(math_expression_pattern, source)
+        }
+        arithmetic_expression_spans = [
+            match.span() for match in re.finditer(math_expression_pattern, style_text)
+            if match.group(0) in source_math_expressions
+        ]
         # Preserve numeric ranges inside quoted source examples when the
         # translation keeps the complete quoted literal unchanged. These are
         # format examples (for example "1-9;15-17;19,19A"), not Swedish prose.
@@ -1764,7 +1774,7 @@ class L10nLinter:
             if rule == 'number-range-dash':
                 matches = (match for match in matches if not any(
                     start <= match.start() and match.end() <= end
-                    for start, end in iso_date_spans + url_spans + isbn_spans + encoding_identifier_spans + standard_identifier_spans + ppd_reference_spans + character_range_spans + preserved_quoted_literal_spans + bibliography_line_spans
+                    for start, end in iso_date_spans + url_spans + isbn_spans + encoding_identifier_spans + standard_identifier_spans + ppd_reference_spans + character_range_spans + arithmetic_expression_spans + preserved_quoted_literal_spans + bibliography_line_spans
                 ))
                 # Character classes such as ``[0-7]`` describe command syntax,
                 # not a Swedish numeric range.

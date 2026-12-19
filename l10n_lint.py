@@ -4129,7 +4129,10 @@ class L10nLinter:
         # Swedish technical prose conventionally renders the English cue
         # "Note:" as "Obs!".  The colon-to-exclamation conversion is a
         # deliberate localization, not punctuation loss.
-        localized_note_cue = 'Note:' in source_clean and 'Obs!' in trans_clean
+        localized_note_cue = bool(
+            re.search(r'\bNote:', source_clean, re.IGNORECASE)
+            and re.search(r'\bObs!', trans_clean, re.IGNORECASE)
+        )
         
         # Check each type of punctuation (both end and throughout text)
         for punct in end_punctuation:

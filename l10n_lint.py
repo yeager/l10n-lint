@@ -1786,9 +1786,12 @@ class L10nLinter:
         """Flag whitespace before ordinary Swedish punctuation."""
         # `...%40s` is a printf diagnostic fragment, not prose punctuation.
         # A literal `: ?` mirrors an intentionally spaced unknown-value label.
+        # Emoticons such as `:-)` use a colon as part of the face, not as
+        # sentence punctuation; do not report the space before the face.
         spacing_matches = re.finditer(r'\S[ \t]+(?:[.,?;:]|!(?!=))(?!\w)', translation)
         has_spacing_error = any(
-            not (match.group().endswith('.') and translation[match.end():match.end() + 2] == '..')
+            not re.match(r'[:;]-?[)\]D](?!\w)', translation[match.end() - 1:], re.IGNORECASE)
+            and not (match.group().endswith('.') and translation[match.end():match.end() + 2] == '..')
             # Command grammars deliberately align punctuation, for example
             # ``[argument ...] ;``.  Preserve it when the exact structural
             # fragment is present in the source as well.

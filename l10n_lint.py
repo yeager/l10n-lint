@@ -2236,7 +2236,7 @@ class L10nLinter:
         ``”vacker”.``). A trailing quote should not hide or invent the final
         punctuation mark during consistency checks.
         """
-        pairs = {'”': ('“', '”'), '»': ('«',), '’': ('‘', '’'), '"': ('"',)}
+        pairs = {'”': ('“', '”'), '»': ('«',), '’': ('‘', '’'), '"': ('"',), "'": ("'",)}
         while text and text[-1] in pairs:
             closer = text[-1]
             if not any(opener in text[:-1] for opener in pairs[closer]):

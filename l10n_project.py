@@ -229,6 +229,14 @@ def placeholder_signature(text, kind, *, explicit=True, allow_suffix=False):
         for literal, name, spec, conversion in string.Formatter().parse(value):
             if name is None:
                 continue
+            # Automatic format detection also sees brace-delimited prose such
+            # as ``{ and }`` in messages that document literal delimiters.
+            # Python accepts unusual mapping keys with surrounding spaces,
+            # but they are not conventional runtime fields and treating them
+            # as placeholders produces false mismatches in localized prose.
+            # Explicit ``python-brace-format`` entries remain strict.
+            if not explicit and name != name.strip():
+                continue
             if name == '':
                 name = str(automatic[0]); automatic[0] += 1
             # Preserve conversion and static format spec; recursively inspect

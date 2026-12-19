@@ -30,6 +30,7 @@ REST_MATH = re.compile(
     r'|(?<![`\\])`(?:\\.|[^`])+`:math:(?!\w)')
 REST_LITERAL = re.compile(r'(?<![`\\])``([^`]+)``(?!`)')
 TEXINFO_BRACE = re.compile(r'@[A-Za-z][A-Za-z0-9_-]*\{[^{}]*\}')
+TEX_COMMAND = re.compile(r'\\[A-Za-z]+')
 ICU_START = re.compile(
     r'\{\s*((?:[A-Za-z_][A-Za-z0-9_]*)|(?:\d+))\s*,\s*'
     r'(plural|select|selectordinal|choice)\s*,'
@@ -56,13 +57,62 @@ def icu_signature(text):
 
 
 def python_format_text(text):
-    """Mask only reST math and inline literal brace delimiters for format checks.
+    """Mask reST math, LaTeX command arguments and literal brace delimiters.
 
     Keep complete fields such as ``{name}`` visible: documentation markup can
     surround real runtime placeholders, and must not hide translation mistakes.
     Other lint rules continue to receive the original, unmodified message.
     """
     text = REST_MATH.sub(lambda match: ' ' * len(match.group()), text)
+    # Sphinx also extracts standalone LaTeX expressions from ``.. math::``
+    # blocks without the surrounding directive. Their brace groups are math
+    # arguments (for example ``\\frac{numerator}{denominator}``), not Python
+    # format fields. Mask a command and its balanced braced arguments while
+    # leaving ordinary Python fields elsewhere in the message visible.
+    chars = list(text)
+    for match in TEX_COMMAND.finditer(text):
+        start = match.start()
+        # An escaped reST role is literal documentation text and must remain
+        # byte-for-byte visible to the format parser.
+        if len(re.findall(r'(?<!\\)`', text[:start])) % 2:
+            continue
+        cursor = match.end()
+        while cursor < len(text) and text[cursor].isspace():
+            cursor += 1
+        if cursor >= len(text) or text[cursor] != '{':
+            continue
+        end = cursor
+        groups = 0
+        while end < len(text) and text[end] == '{':
+            depth = 1
+            end += 1
+            while end < len(text) and depth:
+                if text[end] == '{':
+                    depth += 1
+                elif text[end] == '}':
+                    depth -= 1
+                end += 1
+            if depth:
+                break
+            groups += 1
+        if groups:
+            chars[start:end] = ' ' * (end - start)
+    text = ''.join(chars)
+    # TeX superscript/subscript groups are also syntax rather than fields.
+    chars = list(text)
+    for match in re.finditer(r'(?<!\w)[_^]\{', text):
+        start = match.start()
+        cursor = match.end()
+        depth = 1
+        while cursor < len(text) and depth:
+            if text[cursor] == '{':
+                depth += 1
+            elif text[cursor] == '}':
+                depth -= 1
+            cursor += 1
+        if depth == 0:
+            chars[start:cursor] = ' ' * (cursor - start)
+    text = ''.join(chars)
     # Texinfo commands may nest (for example, @uref{URL,@code{label}}).
     # The old regular expression only masked one-level commands, leaving the
     # braces of an outer command visible to str.format detection.

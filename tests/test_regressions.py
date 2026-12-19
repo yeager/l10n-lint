@@ -485,6 +485,13 @@ def test_false_friend_actual_does_not_flag_correct_current_and_actual_words():
     assert not any(issue.rule == 'false-friends' for issue in result.issues)
 
 
+def test_actual_and_current_terms_do_not_cross_trigger_false_friend():
+    result = lint(po(
+        'Preview what the object is actually seeing, depending on the current camera mode.',
+        'Förhandsgranska vad objektet faktiskt ser, beroende på det aktuella kameraläget.',
+    ), checks=['false-friends'])
+    assert not any(issue.rule == 'false-friends' for issue in result.issues)
+
 def test_false_friend_actual_does_not_flag_current_and_itself_wording():
     result = lint(po(
         'The current tab index. The actual switch will happen later.',

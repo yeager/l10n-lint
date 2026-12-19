@@ -93,6 +93,19 @@ def test_math_roles_are_not_python_format_fields(formula, flags):
     assert not issues('Formula ' + formula, 'Formel ' + formula, flags)
 
 
+def test_standalone_latex_brace_arguments_are_not_python_fields():
+    source = r'Animation\ FPS = \frac{Number\ of\ images}{Lifetime}'
+    target = r'Animationsfrekvens = \frac{Antal\ bilder}{Livstid}'
+    assert not issues(source, target)
+    assert any(i.rule == 'python-format'
+               for i in issues(source + ' {count}', target + ' {amount}'))
+
+
+def test_latex_superscript_and_subscript_groups_are_not_python_fields():
+    formula = r'v = \frac{x_{start}}{t^{2}}'
+    assert not issues(formula, formula)
+
+
 @pytest.mark.parametrize('flags', ['', 'python-brace-format'])
 def test_literal_brace_code_spans_are_not_fields(flags):
     assert not issues('Use ``{`` and ``}`` as delimiters.',

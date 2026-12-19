@@ -3254,10 +3254,20 @@ class L10nLinter:
         translated_line = re.search(
             r'\b(?:kommando|kod|källkods)?linje(?:n|ns|r|rs|rna|rnas)?\b',
             translation, re.IGNORECASE)
+        # A sentence can mention both a source-code row and a visible guide
+        # line. Do not treat the correctly translated graphical line ("lodrät
+        # linje") as a translation of the code row when that row is already
+        # rendered as "kodrad"/"källkodsrad".
+        translated_graphical_line = re.search(
+            r'\b(?:lodrät|vågrät|vertikal|horisontell)\s+linje\b', translation, re.IGNORECASE)
+        translated_code_row = re.search(
+            r'\b(?:kod|källkod|text|skript)rad(?:en|ens|er|erna)?\b', translation, re.IGNORECASE)
         geometry_context = re.search(
             r'\b(?:geometry|geometries|polygon|linestring|spatial|buffer(?:ing)?)\b',
             source + ' ' + message_context, re.IGNORECASE)
-        if translated_line and not geometry_context and (code_line or (plain_line and code_context)):
+        if (translated_line and not geometry_context
+                and not (translated_graphical_line and translated_code_row)
+                and (code_line or (plain_line and code_context))):
             result.add(LintIssue(
                 file=filepath,
                 line=line,

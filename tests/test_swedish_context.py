@@ -94,6 +94,14 @@ def test_context_does_not_leak_between_entries():
     assert len(result.issues) == 1
 
 
+def test_vertical_guide_line_does_not_trigger_code_row_terminology():
+    source = ('If a line of code is long enough, the text editor will display a '
+              'vertical line that can be used as a soft guideline.')
+    target = ('Om en kodrad är tillräckligt lång visar textredigeraren en lodrät '
+              'linje som mjuk riktlinje.')
+    assert not [issue for issue in lint(source, target).issues if issue.rule == 'terminology']
+
+
 def test_empty_ts_key_is_not_a_missing_translation():
     text = ('<TS language="sv"><context><name>FreeCAD</name><message>'
             '<source></source><translation></translation></message></context></TS>')

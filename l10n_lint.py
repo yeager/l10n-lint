@@ -4089,7 +4089,7 @@ class L10nLinter:
             # "ett dokument"/"flera dokument", "ett resultat"/"flera
             # resultat", and "ett objekt"/"flera objekt". Do not make those
             # grammatically valid forms look suspicious.
-            if re.search(r'\b(?:byte|klipp|träd|dokument|resultat|objekt|projekt|användare|underhållare|organisationsägare|klassificerare|tecken|ord|förslag|fel|tillägg|översättare|[\wåäö]*språk)\b', msgstr_values[0], re.IGNORECASE):
+            if re.search(r'\b(?:byte|klipp|träd|dokument|resultat|objekt|projekt|år|användare|underhållare|organisationsägare|klassificerare|tecken|ord|förslag|fel|tillägg|översättare|[\wåäö]*språk)\b', msgstr_values[0], re.IGNORECASE):
                 return
             # Exception: if source plural/singular are also identical
             if msgid != msgid_plural:

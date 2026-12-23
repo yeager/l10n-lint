@@ -2150,8 +2150,9 @@ class L10nLinter:
         # string (for example ``&apos;custom&apos;``).  Decode it for punctuation
         # comparison so the entity's terminating semicolon is not treated as
         # sentence punctuation.
-        source_stripped = self._strip_matching_terminal_quotes(unescape(source).rstrip())
-        trans_stripped = self._strip_matching_terminal_quotes(unescape(translation).rstrip())
+        punctuation_map = str.maketrans({'。': '.', '！': '!', '？': '?', '：': ':', '；': ';'})
+        source_stripped = self._strip_matching_terminal_quotes(unescape(source).translate(punctuation_map).rstrip())
+        trans_stripped = self._strip_matching_terminal_quotes(unescape(translation).translate(punctuation_map).rstrip())
         # A terminal single-letter abbreviation in an all-caps UI label (e.g.
         # “BASE N.”) is not sentence punctuation. A full Swedish expansion can
         # correctly omit that period.
@@ -3811,8 +3812,11 @@ class L10nLinter:
 
         # Decode entities so the semicolon in a final ``&apos;`` or ``&#39;``
         # is not mistaken for sentence punctuation.
-        source_clean = unescape(source.strip())
-        trans_clean = unescape(translation.strip())
+        # Fullwidth punctuation in some catalogs is equivalent to the ASCII
+        # punctuation convention used in Swedish. Normalize only for comparison.
+        punctuation_map = str.maketrans({'。': '.', '！': '!', '？': '?', '：': ':', '；': ';'})
+        source_clean = unescape(source.translate(punctuation_map).strip())
+        trans_clean = unescape(translation.translate(punctuation_map).strip())
         # A few conventional short confirmations are labels rather than
         # sentences; retain the historical exemption for ``OK.``.
         if source_clean.casefold() == 'ok.':
@@ -4112,8 +4116,9 @@ class L10nLinter:
         """Enhanced check for punctuation matching."""
         end_punctuation = {':', ';', '!', '?'}
         
-        source_clean = source.strip()
-        trans_clean = translation.strip()
+        punctuation_map = str.maketrans({'。': '.', '！': '!', '？': '?', '：': ':', '；': ';'})
+        source_clean = source.translate(punctuation_map).strip()
+        trans_clean = translation.translate(punctuation_map).strip()
         # A terminal full stop inside matching markup is still terminal
         # punctuation, e.g. <em>Sentence.</em>.
         trailing_tags = re.compile(r'(?:</[A-Za-z][A-Za-z0-9:_-]*>\s*)+$')

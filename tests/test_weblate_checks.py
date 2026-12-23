@@ -65,6 +65,7 @@ def test_end_stop_mismatch():
         ("Wait...", "Vänta.", True),  # Ellipsis is not a full stop
         ("Login", "Inloggn.", False),  # Swedish fixed-width column abbreviation
         ("Save file.", "Spara fil.", False),  # Both have period
+        ("Do you want to delete this shortcut？", "Vill du ta bort den här genvägen?", False),  # Fullwidth source question mark
     ]
     
     return check_cases(L10nLinter._check_end_stop_mismatch, test_cases, "end-stop-mismatch")
@@ -122,6 +123,7 @@ def test_punctuation_mismatch():
         ("First; second", "Första, andra", False),  # Internal semicolon may be localized
         ("First;", "Först", True),  # Missing ending semicolon
         ("Normal text", "Normal text", False),  # No punctuation
+        ("Do you want to delete this shortcut？", "Vill du ta bort den här genvägen?", False),  # Fullwidth source question mark
     ]
     
     return check_cases(L10nLinter._check_punctuation_mismatch, test_cases, "punctuation-mismatch")

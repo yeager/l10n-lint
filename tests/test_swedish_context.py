@@ -304,6 +304,15 @@ def test_html_entity_apostrophe_is_not_terminal_punctuation():
     assert not result.issues
 
 
+def test_fullwidth_source_question_mark_matches_swedish_ascii_question_mark():
+    result = lint(
+        'Do you want to delete this shortcut？',
+        'Vill du ta bort den här genvägen?',
+        checks='inconsistent-punctuation',
+    )
+    assert not result.issues
+
+
 def test_slash_separated_ui_actions_are_not_duplicate_words():
     result = lint('Lock/Unlock View', 'Lås/lås upp vy', checks='duplicate-words')
     assert not result.issues

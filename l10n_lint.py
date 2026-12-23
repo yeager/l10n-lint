@@ -2211,6 +2211,9 @@ class L10nLinter:
         def equivalent_boundary(left: str, right: str) -> bool:
             if left == right:
                 return True
+            fullwidth = {'。': '.', '！': '!', '？': '?', '：': ':', '；': ';'}
+            if fullwidth.get(left, left) == fullwidth.get(right, right):
+                return True
             if left in quote_chars and right in quote_chars:
                 return True
             return {left, right} == {'…', '.'}

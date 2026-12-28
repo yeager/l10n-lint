@@ -459,3 +459,30 @@ def test_read_only_po_key_is_not_reported_as_missing_translation():
     result = L10nLinter().lint_file('sv.po', text)
     assert result.entries_checked == 1
     assert 'missing-translation' not in [issue.rule for issue in result.issues]
+
+
+def test_preserved_ipv4_last_octet_range_is_not_prose():
+    result = lint(
+        'Targets can be 192.168.1.0-32.',
+        'Mål kan anges som 192.168.1.0-32.',
+        checks='number-range-dash',
+    )
+    assert not result.issues
+
+
+def test_ipv4_range_does_not_hide_unrelated_number_ranges():
+    result = lint(
+        'Use 192.168.1.0-32 for 11-12 scans.',
+        'Använd 192.168.1.0-32 för 11-12 skanningar.',
+        checks='number-range-dash',
+    )
+    assert [issue.rule for issue in result.issues] == ['number-range-dash']
+
+
+def test_changed_ipv4_range_is_not_exempt_from_style_check():
+    result = lint(
+        'Use 192.168.1.0-32.',
+        'Använd 192.168.1.0-33.',
+        checks='number-range-dash',
+    )
+    assert [issue.rule for issue in result.issues] == ['number-range-dash']

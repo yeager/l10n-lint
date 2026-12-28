@@ -1686,6 +1686,14 @@ class L10nLinter:
         # IPv4 addresses use periods as structural separators, not thousands grouping.
         style_text = re.sub(r'%%', '', translation)
         ipv4_spans = [match.span() for match in re.finditer(r'\b(?:\d{1,3}\.){3}\d{1,3}\b', style_text)]
+        # Nmap accepts last-octet ranges such as 192.168.1.0-32. Preserve
+        # source-matched address syntax instead of treating its hyphen as prose.
+        ipv4_range_pattern = r'\b(?:\d{1,3}\.){3}\d{1,3}-\d{1,3}\b'
+        source_ipv4_ranges = {m.group(0) for m in re.finditer(ipv4_range_pattern, source)}
+        ipv4_range_spans = [
+            m.span() for m in re.finditer(ipv4_range_pattern, style_text)
+            if m.group(0) in source_ipv4_ranges
+        ]
         iso_date_spans = [match.span() for match in re.finditer(r'\b\d{4}-\d{2}-\d{2}\b', style_text)]
         # Hyphens in URLs, DOIs, ISBNs and similar bibliography identifiers
         # are structural and must not be changed into Swedish range dashes.
@@ -1774,7 +1782,7 @@ class L10nLinter:
             if rule == 'number-range-dash':
                 matches = (match for match in matches if not any(
                     start <= match.start() and match.end() <= end
-                    for start, end in iso_date_spans + url_spans + isbn_spans + encoding_identifier_spans + standard_identifier_spans + ppd_reference_spans + character_range_spans + arithmetic_expression_spans + preserved_quoted_literal_spans + bibliography_line_spans
+                    for start, end in iso_date_spans + ipv4_range_spans + url_spans + isbn_spans + encoding_identifier_spans + standard_identifier_spans + ppd_reference_spans + character_range_spans + arithmetic_expression_spans + preserved_quoted_literal_spans + bibliography_line_spans
                 ))
                 # Character classes such as ``[0-7]`` describe command syntax,
                 # not a Swedish numeric range.

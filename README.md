@@ -4,60 +4,7 @@
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Python](https://img.shields.io/badge/python-3.9+-blue)
 
-## Svenska
-
-l10n-lint granskar gettext-PO, Qt-TS, Fluent, XLIFF 1.2/2.x, JSON-kataloger,
-Dart/Flutter-ARB-filer, TOML-kataloger, Microsoft ResX-filer, TBX-ordlistor och CUPS/libcups `.strings`-kataloger. Det
-hittar tomma översättningar, syntaxfel, skillnader i platshållare och pluraler,
-felaktig formatering, brutna taggar och URL:er. Kod, kommandon, filnamn,
-funktionsnamn och identifierliknande variabelnamn i DocBook-markup kontrolleras
-också mot källtexten. Använd det i CI eller med
-GTK-gränssnittet vid manuell granskning.
-
-### Installera och köra
-
-Installera den publicerade Python-versionen från PyPI:
-
-```bash
-python -m pip install l10n-lint
-l10n-lint translations/sv.po
-```
-
-Alternativt kan du köra den aktuella källkoden:
-
-```bash
-git clone https://github.com/yeager/l10n-lint
-cd l10n-lint
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -e .
-l10n-lint translations/sv.po
-```
-
-Kör `l10n-lint ./po/` för en katalog, `l10n-lint --help` för samtliga
-alternativ och `l10n-lint --list-rules` för regelidentifierare och nivåer.
-
-### Svensk kvalitetskontroll
-
-Kör l10n-lint först för katalogstruktur, formatsträngar, markup och URL:er.
-Granska sedan med svlang, hunspell-sv, swedish-foss-terminology och swedish-tm.
-Kontrollera varje träff i dess gränssnittskontext. Svenska kontroller omfattar
-skiljeteckensmellanrum, citattecken, procentformat, siffergruppering och
-felaktig bindestrecksskrivning i talintervall. Ett sammanhållet ellipstecken
-(`…`) erbjuds som en typografisk variant av tre punkter. Komma före `och` och
-tankstreck bedöms i sitt sammanhang. Crowdin-text före `|` är metadata och får inte
-synas i måltexten.
-Invarianta svenska pluraler som `byte`, `träd` och `resultat` flaggas inte som
-fel bara för att singular och plural har samma form.
-Plattformsspecifika kortkommandon som `⌘ + Backspace` behandlas som syntax och
-flaggar inte som oöversatt text.
-Även `objekt` godtas som invariant plural, och den svenska skrivningen
-`Obs!` godtas för engelska `Note:`.
-
-Betydelse, tilltal, stilnivå och kontextberoende facktermer kräver alltid
-mänsklig granskning.
-
-## English reference
+## Overview
 
 l10n-lint checks gettext PO, Qt TS, Fluent, XLIFF 1.2/2.x, JSON translation catalogs, Dart/Flutter ARB files, TOML localization catalogs, Microsoft ResX files, TBX terminology files, and CUPS/libcups `.strings` catalogs for missing translations,
 invalid syntax, placeholder mismatches, plural errors and inconsistent formatting. It also preserves
@@ -71,7 +18,7 @@ not untranslated prose.
 `objekt` is also accepted as an invariant plural, and Swedish `Obs!` is
 accepted for the English cue `Note:`.
 
-[Download 1.23.35](https://github.com/yeager/l10n-lint/releases/tag/v1.23.35)
+[Download 1.23.38](https://github.com/yeager/l10n-lint/releases/tag/v1.23.38)
 · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/yeager/l10n-lint/issues)
 
 Version **1.23.0** adds Dart/Flutter ARB catalogs, protects more DocBook content and improves Swedish time checks. Version **1.22.6** recognizes Swedish idiomatic number equivalents and localized grouped thousands. Version **1.22.1** accepts Swedish cardinal words through
@@ -93,7 +40,7 @@ number-format diagnostics.
 
 ### Install the current release
 
-[Release 1.23.35](https://github.com/yeager/l10n-lint/releases/tag/v1.23.35)
+[Release 1.23.35](https://github.com/yeager/l10n-lint/releases/tag/v1.23.38)
 records the current annotated tag and release notes. Build from the checked-out
 source below to use this exact revision. Package repositories and PyPI can lag
 behind the GitHub release.

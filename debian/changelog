@@ -1,3 +1,9 @@
+l10n-lint (1.23.38-1) unstable; urgency=medium
+
+  * Improve Swedish range and punctuation checks. Preserve placeholders and literal pipes in source text and handle Crowdin context. Merge review job and IEC/ISO identifier updates.
+
+ -- Daniel Nylander <daniel@danielnylander.se>  Tue, 29 Dec 2026 09:32:51 +0000
+
 l10n-lint (1.23.35-1) unstable; urgency=medium
 
   * Add the GTK app icon and align desktop integration.

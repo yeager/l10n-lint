@@ -1,6 +1,6 @@
 # l10n-lint
 
-[![Version](https://img.shields.io/badge/version-1.23.35-blue)](https://github.com/yeager/l10n-lint/releases/tag/v1.23.35)
+[![Version](https://img.shields.io/badge/version-1.23.38-blue)](https://github.com/yeager/l10n-lint/releases/tag/v1.23.38)
 ![License](https://img.shields.io/badge/license-GPL--3.0-green)
 ![Python](https://img.shields.io/badge/python-3.9+-blue)
 

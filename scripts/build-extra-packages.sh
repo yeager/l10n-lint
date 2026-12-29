@@ -66,7 +66,7 @@ EOF
   dpkg-deb --build --root-owner-group "$deb" "$work/out/${repo}_20261229-1_all.deb"
  fi
 fi
-rpmbuild -bb --define "_topdir $top" "$top/SPECS/$repo.spec"
+rpmbuild --nodeps -bb --define "_topdir $top" "$top/SPECS/$repo.spec"
 find "$top/RPMS" -name '*.rpm' -exec cp {} "$work/out/" \;
 mkdir -p packages-out
 cp "$work/out/"* packages-out/

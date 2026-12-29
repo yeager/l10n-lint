@@ -1562,7 +1562,7 @@ class L10nLinter:
             if context_key and len(context_key) <= 64 and re.fullmatch(r'[\w.-]+', context_key):
                 # Some catalogs layer several context keys; only text after
                 # the final separator is user-visible.
-                _prefix, visible_text = source.rsplit('|', 1)
+                _prefix, visible_text = source.split('|', 1)
                 if 'context-prefix-leak' not in self.disabled_rules:
                     self._check_context_prefix_leak(filepath, line, original_source, translation, result)
                 source = visible_text

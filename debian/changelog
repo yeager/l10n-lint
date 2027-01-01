@@ -1,3 +1,9 @@
+l10n-lint (1.23.39-1) unstable; urgency=medium
+
+  * Provide and replace the legacy python3-l10n-lint package to avoid file conflicts when installing Ordverk.
+
+ -- Daniel Nylander <daniel@danielnylander.se>  Fri, 01 Jan 2027 07:34:00 +0100
+
 l10n-lint (1.23.38-1) unstable; urgency=medium
 
   * Improve Swedish range and punctuation checks. Preserve placeholders and literal pipes in source text and handle Crowdin context. Merge review job and IEC/ISO identifier updates.

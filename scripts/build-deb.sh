@@ -23,6 +23,9 @@ Version: $VER
 Section: devel
 Priority: optional
 Architecture: all
+Provides: python3-l10n-lint (= $VER)
+Breaks: python3-l10n-lint (<< 1.23.39~)
+Replaces: python3-l10n-lint (<< 1.23.39~)
 Depends: python3 (>= 3.10), python3-tomli
 Recommends: python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1
 Maintainer: Daniel Nylander <daniel@danielnylander.se>

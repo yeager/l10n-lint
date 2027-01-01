@@ -1,5 +1,5 @@
 Name:           l10n-lint
-Version:        1.23.38
+Version:        1.23.39
 Release:        1%{?dist}
 Summary:        Linter for localization files
 License:        GPL-3.0-or-later

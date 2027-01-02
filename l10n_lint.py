@@ -1648,7 +1648,7 @@ class L10nLinter:
             # source paths are not Swedish prose and must remain unchanged.
             if '_' in word or '/' in word or '.' in word:
                 continue
-            if re.search(r'[a-z][A-Z]', word):
+            if re.search(r'[a-z][A-Z]', word) or re.match(r'^[A-Z]{2}[a-z]', word):
                 continue
             return word
         return None

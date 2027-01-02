@@ -188,6 +188,8 @@ def test_plugin_is_forbidden_in_swedish_prose_but_not_code_or_link_targets():
                  '`editor_plugin.cpp`')
     result = lint(po('Source', protected), checks=['forbidden-term'])
     assert not [issue for issue in result.issues if issue.rule == 'forbidden-term']
+    result = lint(po('Classes for KPlugin and QPlugin', 'Klasser för KPlugin och QPlugin.'), checks=['forbidden-term'])
+    assert not [issue for issue in result.issues if issue.rule == 'forbidden-term']
 
 
 def test_godot_glossary_ignores_build_tokens_paths_and_api_identifiers():
